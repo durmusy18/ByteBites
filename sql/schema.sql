@@ -61,7 +61,6 @@ CREATE TABLE pickup_slots (
   status       ENUM('open','cancelled') NOT NULL DEFAULT 'open',
   created_at   DATETIME           NOT NULL DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (business_id) REFERENCES businesses (business_id) ON DELETE CASCADE ON UPDATE CASCADE,
-  UNIQUE (business_id, start_time),
   CHECK (end_time > start_time),
   CHECK (DATE(end_time) = DATE(start_time)),
   CHECK (capacity BETWEEN 1 AND 200)
