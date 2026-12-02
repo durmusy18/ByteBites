@@ -1,4 +1,4 @@
-USE ByteBites;
+USE bytebites;
 
 CREATE TABLE businesses (
     business_id      INT            PRIMARY KEY AUTO_INCREMENT,

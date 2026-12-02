@@ -1,4 +1,4 @@
-USE ByteBites;
+USE bytebites;
 -- C
 INSERT INTO users (full_name, email, phone, password_hash, role, district) VALUES 
     ('Ali Efe Ucar', 'ucartest@bytebites.com', '05003334455', 'pAssWord33', 'owner', 'Kadikoy');
