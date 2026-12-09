@@ -36,181 +36,181 @@ ALLERGENS = ["gluten", "crustaceans", "eggs", "fish", "peanuts", "soy", "milk",
              "nuts", "celery", "mustard", "sesame", "sulphites", "lupin", "molluscs"]
 
 CATALOG = {
-    "Fırın Ürünleri": ("Ekmek, simit, poğaça ve börek çeşitleri", [
-        ("Tam Buğday Ekmeği", (25, 45), ["gluten"]),
-        ("Çavdar Ekmeği", (30, 55), ["gluten"]),
-        ("Simit (4'lü)", (40, 70), ["gluten", "sesame"]),
-        ("Karışık Poğaça (6'lı)", (60, 110), ["gluten", "eggs", "milk"]),
-        ("Açma (4'lü)", (50, 90), ["gluten", "milk", "eggs"]),
-        ("Peynirli Börek (porsiyon)", (70, 130), ["gluten", "milk", "eggs"]),
-        ("Ay Çöreği (4'lü)", (60, 110), ["gluten", "milk", "eggs", "sesame"]),
-        ("Sade Kruvasan", (45, 80), ["gluten", "milk", "eggs"]),
-        ("Baget Ekmek", (25, 45), ["gluten"]),
+    "Bakery": ("Bread, simit, pastries and savory börek varieties", [
+        ("Whole Wheat Bread", (25, 45), ["gluten"]),
+        ("Rye Bread", (30, 55), ["gluten"]),
+        ("Simit (4 pcs)", (40, 70), ["gluten", "sesame"]),
+        ("Assorted Pastries (6 pcs)", (60, 110), ["gluten", "eggs", "milk"]),
+        ("Açma Rolls (4 pcs)", (50, 90), ["gluten", "milk", "eggs"]),
+        ("Cheese Börek (portion)", (70, 130), ["gluten", "milk", "eggs"]),
+        ("Crescent Sesame Rolls (4 pcs)", (60, 110), ["gluten", "milk", "eggs", "sesame"]),
+        ("Plain Croissant", (45, 80), ["gluten", "milk", "eggs"]),
+        ("Baguette", (25, 45), ["gluten"]),
     ]),
-    "Pastane & Tatlı": ("Tatlılar, pastalar ve şerbetli hamur işleri", [
-        ("Sütlaç", (60, 110), ["milk"]),
-        ("Fıstıklı Baklava (6'lı)", (180, 320), ["gluten", "nuts"]),
-        ("Profiterol", (90, 160), ["gluten", "milk", "eggs"]),
+    "Pastry & Dessert": ("Desserts, cakes and syrupy pastries", [
+        ("Rice Pudding", (60, 110), ["milk"]),
+        ("Pistachio Baklava (6 pcs)", (180, 320), ["gluten", "nuts"]),
+        ("Profiteroles", (90, 160), ["gluten", "milk", "eggs"]),
         ("Tiramisu", (100, 180), ["gluten", "milk", "eggs"]),
-        ("Cheesecake Dilimi", (90, 160), ["gluten", "milk", "eggs"]),
+        ("Cheesecake Slice", (90, 160), ["gluten", "milk", "eggs"]),
         ("Brownie", (70, 130), ["gluten", "eggs", "nuts", "milk"]),
         ("Kazandibi", (70, 120), ["milk"]),
-        ("Çikolatalı Muffin", (50, 90), ["gluten", "eggs", "milk"]),
+        ("Chocolate Muffin", (50, 90), ["gluten", "eggs", "milk"]),
         ("Künefe", (130, 220), ["gluten", "milk", "nuts"]),
-        ("Trileçe", (80, 140), ["gluten", "milk", "eggs"]),
+        ("Tres Leches Cake", (80, 140), ["gluten", "milk", "eggs"]),
     ]),
-    "Ana Yemek": ("Günlük hazırlanan sıcak yemekler", [
-        ("Tavuk Sote + Pilav", (150, 260), ["milk"]),
-        ("Etli Nohut", (140, 230), ["celery"]),
-        ("Karnıyarık", (160, 260), []),
-        ("İskender Porsiyon", (280, 400), ["gluten", "milk"]),
-        ("Kuru Fasulye + Pilav", (130, 210), ["celery"]),
-        ("Mantı", (160, 260), ["gluten", "eggs", "milk"]),
-        ("Izgara Köfte Menü", (220, 380), ["gluten", "eggs", "mustard"]),
-        ("Izgara Levrek", (300, 400), ["fish"]),
-        ("Lahmacun (2'li)", (120, 210), ["gluten"]),
+    "Main Dishes": ("Hot meals prepared daily", [
+        ("Chicken Sauté + Rice", (150, 260), ["milk"]),
+        ("Beef and Chickpea Stew", (140, 230), ["celery"]),
+        ("Karnıyarık (Stuffed Eggplant)", (160, 260), []),
+        ("İskender Plate", (280, 400), ["gluten", "milk"]),
+        ("White Beans + Rice", (130, 210), ["celery"]),
+        ("Mantı (Turkish Dumplings)", (160, 260), ["gluten", "eggs", "milk"]),
+        ("Grilled Meatball Menu", (220, 380), ["gluten", "eggs", "mustard"]),
+        ("Grilled Sea Bass", (300, 400), ["fish"]),
+        ("Lahmacun (2 pcs)", (120, 210), ["gluten"]),
     ]),
-    "Çorba": ("Günlük çorba çeşitleri", [
-        ("Mercimek Çorbası", (50, 90), []),
-        ("Ezogelin Çorbası", (50, 95), ["gluten"]),
-        ("Domates Çorbası", (50, 95), ["gluten", "milk"]),
-        ("Tarhana Çorbası", (55, 100), ["gluten", "milk"]),
-        ("Yayla Çorbası", (55, 100), ["milk", "eggs"]),
-        ("Tavuk Suyu Çorba", (60, 110), ["gluten", "celery"]),
-        ("Sebze Çorbası", (50, 95), ["celery"]),
-        ("Kremalı Mantar Çorbası", (70, 120), ["milk", "gluten"]),
+    "Soup": ("Daily soup varieties", [
+        ("Lentil Soup", (50, 90), []),
+        ("Ezogelin Soup", (50, 95), ["gluten"]),
+        ("Tomato Soup", (50, 95), ["gluten", "milk"]),
+        ("Tarhana Soup", (55, 100), ["gluten", "milk"]),
+        ("Yogurt Soup", (55, 100), ["milk", "eggs"]),
+        ("Chicken Broth Soup", (60, 110), ["gluten", "celery"]),
+        ("Vegetable Soup", (50, 95), ["celery"]),
+        ("Cream of Mushroom Soup", (70, 120), ["milk", "gluten"]),
     ]),
-    "Salata": ("Taze hazırlanmış salatalar", [
-        ("Çoban Salata", (60, 110), []),
-        ("Sezar Salata", (120, 200), ["gluten", "eggs", "fish", "milk", "mustard"]),
-        ("Mevsim Salata", (70, 120), ["mustard"]),
-        ("Akdeniz Salata", (100, 170), ["milk"]),
-        ("Ton Balıklı Salata", (130, 210), ["fish", "eggs"]),
-        ("Tavuklu Salata", (120, 200), ["mustard"]),
-        ("Kinoa Salata", (110, 190), ["sesame"]),
-        ("Közlenmiş Patlıcan Salata", (70, 120), []),
+    "Salad": ("Freshly prepared salads", [
+        ("Shepherd's Salad", (60, 110), []),
+        ("Caesar Salad", (120, 200), ["gluten", "eggs", "fish", "milk", "mustard"]),
+        ("Seasonal Salad", (70, 120), ["mustard"]),
+        ("Mediterranean Salad", (100, 170), ["milk"]),
+        ("Tuna Salad", (130, 210), ["fish", "eggs"]),
+        ("Chicken Salad", (120, 200), ["mustard"]),
+        ("Quinoa Salad", (110, 190), ["sesame"]),
+        ("Smoked Eggplant Salad", (70, 120), []),
     ]),
-    "Sandviç & Wrap": ("Tost, sandviç ve dürümler", [
-        ("Tavuklu Wrap", (110, 190), ["gluten", "eggs", "mustard"]),
-        ("Köfteli Sandviç", (120, 200), ["gluten", "sesame", "mustard"]),
-        ("Kaşarlı Tost", (60, 110), ["gluten", "milk"]),
-        ("Ton Balıklı Sandviç", (110, 180), ["gluten", "fish", "eggs"]),
-        ("Hindi Füme Sandviç", (100, 170), ["gluten", "milk", "mustard"]),
-        ("Falafel Dürüm", (100, 170), ["gluten", "sesame"]),
-        ("Sucuklu Tost", (80, 140), ["gluten", "milk"]),
-        ("Club Sandviç", (140, 230), ["gluten", "eggs", "milk", "mustard"]),
+    "Sandwich & Wrap": ("Toasties, sandwiches and wraps", [
+        ("Chicken Wrap", (110, 190), ["gluten", "eggs", "mustard"]),
+        ("Meatball Sandwich", (120, 200), ["gluten", "sesame", "mustard"]),
+        ("Cheese Toastie", (60, 110), ["gluten", "milk"]),
+        ("Tuna Sandwich", (110, 180), ["gluten", "fish", "eggs"]),
+        ("Smoked Turkey Sandwich", (100, 170), ["gluten", "milk", "mustard"]),
+        ("Falafel Wrap", (100, 170), ["gluten", "sesame"]),
+        ("Sucuk Toastie", (80, 140), ["gluten", "milk"]),
+        ("Club Sandwich", (140, 230), ["gluten", "eggs", "milk", "mustard"]),
     ]),
-    "Pizza & Makarna": ("Fırın pizza ve makarna çeşitleri", [
+    "Pizza & Pasta": ("Oven-baked pizza and pasta varieties", [
         ("Margherita Pizza", (150, 250), ["gluten", "milk"]),
-        ("Karışık Pizza", (180, 300), ["gluten", "milk"]),
+        ("Mixed Pizza", (180, 300), ["gluten", "milk"]),
         ("Penne Arrabbiata", (130, 210), ["gluten"]),
         ("Fettuccine Alfredo", (160, 260), ["gluten", "milk", "eggs"]),
-        ("Spagetti Bolonez", (150, 250), ["gluten", "celery"]),
-        ("Lazanya", (170, 280), ["gluten", "milk", "eggs"]),
-        ("Fırın Makarna", (120, 200), ["gluten", "milk", "eggs"]),
-        ("Pesto Makarna", (150, 240), ["gluten", "nuts", "milk"]),
+        ("Spaghetti Bolognese", (150, 250), ["gluten", "celery"]),
+        ("Lasagna", (170, 280), ["gluten", "milk", "eggs"]),
+        ("Baked Pasta", (120, 200), ["gluten", "milk", "eggs"]),
+        ("Pesto Pasta", (150, 240), ["gluten", "nuts", "milk"]),
     ]),
-    "İçecek": ("Soğuk ve sıcak içecekler", [
-        ("Taze Sıkma Portakal Suyu", (60, 110), []),
+    "Beverages": ("Cold and hot drinks", [
+        ("Fresh Squeezed Orange Juice", (60, 110), []),
         ("Ayran (1 L)", (30, 60), ["milk"]),
-        ("Soğuk Latte", (70, 130), ["milk"]),
-        ("Limonata", (50, 100), []),
-        ("Filtre Kahve", (40, 80), []),
-        ("Soğuk Çay (1 L)", (30, 60), []),
-        ("Sahlep", (60, 110), ["milk"]),
-        ("Çilekli Muzlu Smoothie", (80, 140), ["milk"]),
+        ("Iced Latte", (70, 130), ["milk"]),
+        ("Lemonade", (50, 100), []),
+        ("Filter Coffee", (40, 80), []),
+        ("Iced Tea (1 L)", (30, 60), []),
+        ("Salep", (60, 110), ["milk"]),
+        ("Strawberry Banana Smoothie", (80, 140), ["milk"]),
     ]),
-    "Kahvaltılık": ("Kahvaltı tabakları ve kahvaltılık ürünler", [
-        ("Serpme Kahvaltı Kutusu", (220, 380), ["gluten", "eggs", "milk", "sesame"]),
+    "Breakfast": ("Breakfast plates and breakfast staples", [
+        ("Turkish Breakfast Box", (220, 380), ["gluten", "eggs", "milk", "sesame"]),
         ("Menemen", (100, 170), ["eggs"]),
-        ("Peynir Tabağı", (120, 210), ["milk"]),
-        ("Bal-Kaymak Seti", (110, 190), ["milk"]),
-        ("Zeytin Çeşitleri", (70, 130), ["sulphites"]),
-        ("Fındıklı Çikolata Kreması", (90, 170), ["nuts", "milk", "soy"]),
-        ("Sucuklu Yumurta", (110, 180), ["eggs"]),
-        ("Haşlanmış Yumurta Paketi", (40, 70), ["eggs"]),
+        ("Cheese Plate", (120, 210), ["milk"]),
+        ("Honey & Clotted Cream Set", (110, 190), ["milk"]),
+        ("Assorted Olives", (70, 130), ["sulphites"]),
+        ("Hazelnut Chocolate Spread", (90, 170), ["nuts", "milk", "soy"]),
+        ("Eggs with Sucuk", (110, 180), ["eggs"]),
+        ("Boiled Egg Pack", (40, 70), ["eggs"]),
     ]),
-    "Süt Ürünleri": ("Süt, yoğurt, peynir ve türevleri", [
-        ("Tam Yağlı Süt (1 L)", (35, 60), ["milk"]),
-        ("Süzme Yoğurt (1 kg)", (70, 130), ["milk"]),
-        ("Beyaz Peynir (500 g)", (120, 220), ["milk"]),
-        ("Kaşar Peyniri (400 g)", (150, 260), ["milk"]),
-        ("Tereyağı (250 g)", (110, 190), ["milk"]),
+    "Dairy": ("Milk, yogurt, cheese and related products", [
+        ("Whole Milk (1 L)", (35, 60), ["milk"]),
+        ("Strained Yogurt (1 kg)", (70, 130), ["milk"]),
+        ("White Cheese (500 g)", (120, 220), ["milk"]),
+        ("Kashar Cheese (400 g)", (150, 260), ["milk"]),
+        ("Butter (250 g)", (110, 190), ["milk"]),
         ("Kefir (1 L)", (50, 90), ["milk"]),
-        ("Labne (200 g)", (60, 110), ["milk"]),
-        ("Krema (200 ml)", (40, 80), ["milk"]),
+        ("Labneh (200 g)", (60, 110), ["milk"]),
+        ("Cream (200 ml)", (40, 80), ["milk"]),
     ]),
-    "Meyve & Sebze": ("Taze meyve ve sebze", [
-        ("Mevsim Meyve Kasası", (120, 260), []),
-        ("Domates (1 kg)", (40, 90), []),
-        ("Yeşil Salata Paketi", (30, 60), []),
-        ("Muz (1 kg)", (50, 90), []),
-        ("Elma (2 kg)", (60, 110), []),
-        ("Patates (5 kg)", (70, 130), []),
-        ("Roka-Maydanoz Demeti", (20, 40), []),
-        ("Doğranmış Sebze Kutusu", (60, 110), ["celery"]),
+    "Fruit & Vegetables": ("Fresh fruit and vegetables", [
+        ("Seasonal Fruit Crate", (120, 260), []),
+        ("Tomatoes (1 kg)", (40, 90), []),
+        ("Green Salad Pack", (30, 60), []),
+        ("Bananas (1 kg)", (50, 90), []),
+        ("Apples (2 kg)", (60, 110), []),
+        ("Potatoes (5 kg)", (70, 130), []),
+        ("Arugula and Parsley Bunch", (20, 40), []),
+        ("Chopped Vegetable Box", (60, 110), ["celery"]),
     ]),
-    "Atıştırmalık": ("Paketli ve hazır atıştırmalıklar", [
-        ("Çikolatalı Gofret", (20, 40), ["gluten", "milk", "soy", "nuts"]),
-        ("Karışık Kuruyemiş (250 g)", (90, 170), ["nuts", "peanuts"]),
-        ("Granola Bar (6'lı)", (80, 140), ["gluten", "nuts", "milk"]),
-        ("Patates Cipsi (büyük)", (40, 80), []),
-        ("Bisküvi Paketi", (30, 60), ["gluten", "milk", "soy"]),
-        ("Kuru Meyve Karışımı", (70, 130), ["sulphites"]),
-        ("Humus (200 g)", (50, 90), ["sesame"]),
-        ("Fıstık Ezmesi", (110, 190), ["peanuts"]),
+    "Snacks": ("Packaged and ready-to-eat snacks", [
+        ("Chocolate Wafer", (20, 40), ["gluten", "milk", "soy", "nuts"]),
+        ("Mixed Nuts (250 g)", (90, 170), ["nuts", "peanuts"]),
+        ("Granola Bar (6 pcs)", (80, 140), ["gluten", "nuts", "milk"]),
+        ("Potato Chips (large)", (40, 80), []),
+        ("Biscuit Pack", (30, 60), ["gluten", "milk", "soy"]),
+        ("Dried Fruit Mix", (70, 130), ["sulphites"]),
+        ("Hummus (200 g)", (50, 90), ["sesame"]),
+        ("Peanut Butter", (110, 190), ["peanuts"]),
     ]),
 }
 
 TYPE_CATEGORIES = {
-    "bakery": ["Fırın Ürünleri", "Pastane & Tatlı", "Kahvaltılık"],
-    "cafe": ["Pastane & Tatlı", "İçecek", "Sandviç & Wrap", "Atıştırmalık", "Kahvaltılık"],
-    "restaurant": ["Ana Yemek", "Çorba", "Salata", "Pizza & Makarna", "Sandviç & Wrap"],
-    "market": ["Süt Ürünleri", "Meyve & Sebze", "Atıştırmalık", "Fırın Ürünleri",
-               "İçecek", "Kahvaltılık"],
+    "bakery": ["Bakery", "Pastry & Dessert", "Breakfast"],
+    "cafe": ["Pastry & Dessert", "Beverages", "Sandwich & Wrap", "Snacks", "Breakfast"],
+    "restaurant": ["Main Dishes", "Soup", "Salad", "Pizza & Pasta", "Sandwich & Wrap"],
+    "market": ["Dairy", "Fruit & Vegetables", "Snacks", "Bakery",
+               "Beverages", "Breakfast"],
 }
-NAME_PREFIX = ["Altın", "Taze", "Köşe", "Sıcak", "Yeni", "Mahalle", "Anadolu", "Boğaz",
-               "Lale", "Çınar", "Gül", "Güneş", "Deniz", "Yıldız", "Nar"]
+NAME_PREFIX = ["Golden", "Fresh", "Corner", "Warm", "New", "Neighborhood", "Anatolian", "Bosphorus",
+               "Tulip", "Plane Tree", "Rose", "Sunny", "Sea", "Star", "Pomegranate"]
 NAME_SUFFIX = {
-    "bakery": ["Fırın", "Ekmek Evi", "Pastanesi"],
-    "cafe": ["Cafe", "Kahve Evi", "Coffee"],
-    "restaurant": ["Lokanta", "Sofrası", "Mutfak", "Restoran"],
-    "market": ["Market", "Gıda", "Bakkal"],
+    "bakery": ["Bakery", "Bread House", "Patisserie"],
+    "cafe": ["Cafe", "Coffee House", "Coffee"],
+    "restaurant": ["Eatery", "Kitchen Table", "Kitchen", "Restaurant"],
+    "market": ["Market", "Grocery", "Corner Shop"],
 }
 BUSINESS_DESC = [
-    "Mahallenin sevilen uğrak noktası; gün sonunda artan ürünleri indirimle sunuyoruz.",
-    "Her gün taze üretim, akşam saatlerinde uygun fiyatlı sürpriz paketler.",
-    "Gıda israfını azaltmak için günün fazla ürünlerini yarı fiyatına satıyoruz.",
+    "A beloved neighborhood spot; we offer our end-of-day surplus at a discount.",
+    "Fresh production every day, with affordable surprise bags in the evening.",
+    "To reduce food waste, we sell the day's surplus products at half price.",
 ]
 REJECTION_REASONS = [
-    "Adres bilgisi doğrulanamadı.", "Ticari faaliyet belgesi eksik.",
-    "İşletme telefonuna ulaşılamadı.", "Aynı işletme için mükerrer başvuru.",
+    "Address could not be verified.", "Business license is missing.",
+    "Could not reach the business by phone.", "Duplicate application for the same business.",
 ]
 COMMENTS = {
-    5: ["Ürünler çok tazeydi, teslimat sorunsuzdu. Teşekkürler!",
-        "Bu fiyata bu kalite harika, kesinlikle tekrar alacağım.",
-        "Personel çok güleryüzlüydü, paket tam zamanında hazırdı.",
-        "Hem israfı önlüyor hem de cebimizi rahatlatıyor. Süper fikir!",
-        "Beklediğimden çok daha fazla ürün çıktı, çok memnun kaldım."],
-    4: ["Genel olarak güzeldi, ürünler taze ve lezzetliydi.",
-        "Fiyat/performans iyi, teslim alırken biraz bekledim.",
-        "Paketleme daha özenli olabilirdi ama ürünler güzeldi.",
-        "İyi bir deneyimdi, tekrar deneyeceğim."],
-    3: ["Fena değildi ama ürünler beklediğim kadar taze değildi.",
-        "Ortalama bir deneyim; porsiyonlar biraz küçüktü.",
-        "Teslimatta kısa bir bekleme oldu, ürünler idare eder."],
-    2: ["Ürünlerin bir kısmı bayatlamıştı.",
-        "Rezervasyondaki ürünlerden farklı ürün verildi.",
-        "Bekleme süresi uzundu, memnun kalmadım."],
-    1: ["Ürünler tüketilemeyecek durumdaydı, hayal kırıklığı.",
-        "Gittiğimde işletme kapalıydı, ürünü teslim alamadım.",
-        "Çok kötü bir deneyim, tavsiye etmem."],
+    5: ["The products were very fresh and the pickup went smoothly. Thank you!",
+        "Great quality for this price, I will definitely buy again.",
+        "The staff were very friendly and the bag was ready right on time.",
+        "It reduces waste and saves us money. Great idea!",
+        "There was far more food than I expected, very happy."],
+    4: ["Generally good, the products were fresh and tasty.",
+        "Good value for money, I waited a little at pickup.",
+        "The packaging could have been neater, but the food was good.",
+        "A good experience, I will try again."],
+    3: ["Not bad, but the products were not as fresh as I expected.",
+        "An average experience; the portions were a bit small.",
+        "There was a short wait at pickup, the products were acceptable."],
+    2: ["Some of the products were stale.",
+        "I was given different products than the ones I reserved.",
+        "The wait was long, I was not satisfied."],
+    1: ["The products were inedible, very disappointing.",
+        "The business was closed when I arrived, I could not pick up my order.",
+        "A very bad experience, I do not recommend it."],
 }
-REPLIES_GOOD = ["Güzel yorumunuz için teşekkür ederiz, tekrar bekleriz!",
-                "Geri bildiriminiz bizim için değerli, memnun kalmanıza sevindik.",
-                "Teşekkürler! Yeni ürünlerimizi kaçırmayın."]
-REPLIES_BAD = ["Yaşadığınız olumsuzluk için özür dileriz, daha dikkatli olacağız.",
-               "Geri bildiriminiz için teşekkürler, paketlemeyi iyileştireceğiz."]
+REPLIES_GOOD = ["Thank you for your kind review, we look forward to seeing you again!",
+                "Your feedback is valuable to us, we are glad you enjoyed it.",
+                "Thanks! Don't miss our new products."]
+REPLIES_BAD = ["We apologize for the bad experience, we will be more careful.",
+               "Thank you for your feedback, we will improve our packaging."]
 RATING_WEIGHTS = {"good": [2, 3, 10, 30, 55], "avg": [4, 8, 20, 35, 33], "poor": [12, 15, 25, 28, 20]}
 
 SLOT_START_HOURS = [17, 18, 19, 20]
@@ -317,12 +317,12 @@ def build(cfg, NOW, rng, fake):
     for i in range(cfg["owners"]):
         owners.append(new_user("owner", NOW - timedelta(days=rng.randint(cfg["past_days"] + 120,
                                                                          cfg["past_days"] + 600)),
-                               ("Demo İşletme Sahibi", "owner@bytebites.test") if i == 0 else None))
+                               ("Demo Business Owner", "owner@bytebites.test") if i == 0 else None))
     for i in range(cfg["customers"]):
         customers.append(new_user("customer", NOW - timedelta(days=rng.randint(cfg["past_days"] + 3,
                                                                               cfg["past_days"] + 400),
                                                               minutes=rng.randint(0, 1439)),
-                                  ("Demo Müşteri", "customer@bytebites.test") if i == 0 else None))
+                                  ("Demo Customer", "customer@bytebites.test") if i == 0 else None))
 
     others = customers[1:]
     rng.shuffle(others)
@@ -363,7 +363,7 @@ def build(cfg, NOW, rng, fake):
         slug = ascii_slug(name)
         b = dict(business_id=i + 1, owner_id=owner["user_id"], reviewed_by=reviewed_by, name=name,
                  business_type=btype, description=rng.choice(BUSINESS_DESC) if rng.random() < 0.8 else None,
-                 address=f"{street()} No: {rng.randint(1, 150)}, {owner['district']}/İstanbul",
+                 address=f"{street()} No: {rng.randint(1, 150)}, {owner['district']}/Istanbul",
                  district=owner["district"], phone=phone(),
                  email=f"iletisim@{slug}.example.com" if rng.random() < 0.7 else None,
                  opening_time=f"{open_h:02d}:00:00", closing_time=f"{close_h:02d}:00:00",
@@ -405,7 +405,7 @@ def build(cfg, NOW, rng, fake):
             price = max(20, round(rng.uniform(pmin, pmax) / 5) * 5)
             food_items.append(dict(
                 item_id=None, business_id=b["business_id"], category_id=cat_id[cat], name=pname,
-                description=f"{pname}; günün taze ürünlerinden hazırlanır." if rng.random() < 0.7 else None,
+                description=f"{pname}, prepared from the freshest products of the day." if rng.random() < 0.7 else None,
                 original_price=float(price), is_active=rng.random() > 0.06,
                 created_at=b["reviewed_at"] + timedelta(hours=rng.randint(1, 96)),
                 _allergens=alg, _cat=cat))
@@ -637,7 +637,7 @@ def verify(D, NOW):
 
     def uniq(t, col):
         vals = [r[col] for r in D[t]]
-        assert len(vals) == len(set(vals)), f"{t}.{col} benzersiz değil"
+        assert len(vals) == len(set(vals)), f"{t}.{col} is not unique"
 
     uniq("users", "email")
     uniq("reservations", "pickup_code")
@@ -668,7 +668,7 @@ def verify(D, NOW):
     for l in D["listings"]:
         assert 0 < l["discounted_price"] < items[l["item_id"]]["original_price"]
         assert 0 <= l["quantity_available"] <= l["quantity_total"]
-        assert l["created_at"] <= NOW, "ilan oluşturma zamanı gelecekte"
+        assert l["created_at"] <= NOW, "listing creation time is in the future"
     reserved = defaultdict(int)
     load = defaultdict(int)
     for r in D["reservations"]:
@@ -681,15 +681,15 @@ def verify(D, NOW):
         if r["status"] != "cancelled":
             load[r["slot_id"]] += 1
     for sid, n in load.items():
-        assert n <= slots[sid]["capacity"], "slot kapasitesi aşıldı"
+        assert n <= slots[sid]["capacity"], "slot capacity exceeded"
     for ri in D["reservation_items"]:
         r, l = res[ri["reservation_id"]], lst[ri["listing_id"]]
-        assert items[l["item_id"]]["business_id"] == slots[r["slot_id"]]["business_id"], "farklı işletme"
+        assert items[l["item_id"]]["business_id"] == slots[r["slot_id"]]["business_id"], "different business"
         assert ri["unit_price"] == l["discounted_price"] and ri["quantity"] > 0
         if r["status"] != "cancelled":
             reserved[ri["listing_id"]] += ri["quantity"]
     for l in D["listings"]:
-        assert l["quantity_total"] - reserved[l["listing_id"]] == l["quantity_available"], "stok tutmuyor"
+        assert l["quantity_total"] - reserved[l["listing_id"]] == l["quantity_available"], "stock does not add up"
     for v in D["reviews"]:
         assert res[v["reservation_id"]]["status"] == "picked_up"
         assert v["created_at"] <= NOW and 1 <= v["rating"] <= 5
@@ -698,7 +698,7 @@ def verify(D, NOW):
     for f in D["favorites"]:
         assert f["customer_id"] in users and f["business_id"] in biz and f["created_at"] <= NOW
     assert {c["category_id"] for c in D["categories"]} <= {i["category_id"] for i in D["food_items"]}, \
-        "kullanılmayan kategori var"
+        "unused category exists"
 
 
 def bulk_insert(cur, table, rows, chunk=1000):
@@ -724,10 +724,10 @@ def write_db(args, D):
                 for t in TABLE_ORDER:
                     cur.execute(f"SELECT COUNT(*) FROM {t}")
                     if cur.fetchone()[0]:
-                        sys.exit(f"'{t}' tablosu dolu. Boşaltmak için --reset kullanın.")
+                        sys.exit(f"Table '{t}' is not empty. Use --reset to empty it.")
             for t in TABLE_ORDER:
                 bulk_insert(cur, t, D[t])
-                print(f"  {t:<20} {len(D[t]):>7} satır")
+                print(f"  {t:<20} {len(D[t]):>7} rows")
         conn.commit()
     except Exception:
         conn.rollback()
@@ -737,12 +737,12 @@ def write_db(args, D):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="ByteBites örnek veri yükleyici")
+    ap = argparse.ArgumentParser(description="ByteBites sample data loader")
     ap.add_argument("--size", choices=PRESETS, default="small")
     ap.add_argument("--seed", type=int, default=SEED)
-    ap.add_argument("--anchor", help="YYYY-MM-DD: 'bugün'ü sabitler (saat 12:00); verilmezse şu an")
-    ap.add_argument("--dry-run", action="store_true", help="DB'ye bağlanma; üret ve doğrula")
-    ap.add_argument("--reset", action="store_true", help="yüklemeden önce tüm tabloları boşalt")
+    ap.add_argument("--anchor", help="YYYY-MM-DD: fixes 'today' (at 12:00); defaults to now")
+    ap.add_argument("--dry-run", action="store_true", help="do not connect to the DB; generate and verify only")
+    ap.add_argument("--reset", action="store_true", help="empty all tables before loading")
     ap.add_argument("--host", default=os.getenv("MYSQL_HOST", "localhost"))
     ap.add_argument("--port", type=int, default=int(os.getenv("MYSQL_PORT", "3306")))
     ap.add_argument("--user", default=os.getenv("MYSQL_USER", "root"))
@@ -758,13 +758,17 @@ def main():
            else datetime.now().replace(second=0, microsecond=0))
 
     cfg = PRESETS[args.size]
-    print(f"Boyut: {args.size} | seed: {args.seed} | referans zamanı: {NOW:%Y-%m-%d %H:%M}")
+    print(f"Size: {args.size} | seed: {args.seed} | reference time: {NOW:%Y-%m-%d %H:%M}")
     D = build(cfg, NOW, rng, fake)
     verify(D, NOW)
-    print("Tutarlılık kontrolleri geçti.")
+    print("Consistency checks passed.")
     if args.dry_run:
         for t in TABLE_ORDER:
-            print(f"  {t:<20} {len(D[t]):>7} satır")
+            print(f"  {t:<20} {len(D[t]):>7} rows")
         return
     write_db(args, D)
-    print("Tamamlandı.")
+    print("Done.")
+
+
+if __name__ == "__main__":
+    main()
