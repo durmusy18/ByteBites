@@ -10,6 +10,8 @@ from datetime import date, datetime, time, timedelta
 
 SEED = 42
 DEMO_PASSWORD = "Demo1234!"
+DB_NAME = "bytebites"  
+DORMANT_DAYS = 30  
 
 ISTANBUL_DISTRICTS = [
     "Adalar", "Arnavutköy", "Ataşehir", "Avcılar", "Bağcılar", "Bahçelievler",
@@ -233,13 +235,14 @@ COLUMNS = {
                      "created_at"],
     "allergens": ["allergen_id", "name"],
     "food_items": ["item_id", "business_id", "category_id", "name", "description",
-                   "original_price", "is_active", "created_at"],
+                   "original_price", "allergens_known", "is_active", "created_at"],
     "food_item_allergens": ["item_id", "allergen_id"],
     "listings": ["listing_id", "item_id", "discounted_price", "quantity_total", "quantity_available",
                  "best_before", "status", "created_at", "updated_at"],
-    "reservations": ["reservation_id", "customer_id", "slot_id", "pickup_code", "status",
-                     "created_at", "updated_at"],
-    "reservation_items": ["reservation_id", "listing_id", "quantity", "unit_price"],
+    "reservations": ["reservation_id", "customer_id", "slot_id", "pickup_code", "pickup_address",
+                     "status", "created_at", "updated_at", "picked_up_at"],
+    "reservation_items": ["reservation_id", "listing_id", "quantity", "unit_price",
+                          "original_unit_price"],
     "reviews": ["review_id", "reservation_id", "removed_by", "rating", "comment", "owner_reply",
                 "replied_at", "status", "created_at", "updated_at"],
     "favorites": ["customer_id", "business_id", "created_at"],
@@ -331,6 +334,7 @@ def build(cfg, NOW, rng, fake):
     inactive, flaky = others[:n_inactive], others[n_inactive:n_inactive + n_flaky]
     for c in inactive:
         c["_inactive"] = True
+        c["created_at"] = min(c["created_at"], NOW - timedelta(days=rng.randint(DORMANT_DAYS * 2, 400)))
         if rng.random() < 0.3:
             c["status"] = "deleted"
     for c in flaky:
@@ -397,6 +401,10 @@ def build(cfg, NOW, rng, fake):
     for i, s in enumerate(slots, start=1):
         s["slot_id"] = i
 
+    def allergens_known(alg):
+        # No junction rows can mean "no allergens" or "unknown"; this flag tells them apart.
+        return bool(alg) or rng.random() > 0.15
+
     food_items, item_allergens = [], []
     for b in approved:
         pool = [(c, p) for c in TYPE_CATEGORIES[b["business_type"]] for p in CATALOG[c][1]]
@@ -406,7 +414,8 @@ def build(cfg, NOW, rng, fake):
             food_items.append(dict(
                 item_id=None, business_id=b["business_id"], category_id=cat_id[cat], name=pname,
                 description=f"{pname}, prepared from the freshest products of the day." if rng.random() < 0.7 else None,
-                original_price=float(price), is_active=rng.random() > 0.06,
+                original_price=float(price), allergens_known=allergens_known(alg),
+                is_active=rng.random() > 0.06,
                 created_at=b["reviewed_at"] + timedelta(hours=rng.randint(1, 96)),
                 _allergens=alg, _cat=cat))
     used = {fi["_cat"] for fi in food_items}
@@ -419,7 +428,7 @@ def build(cfg, NOW, rng, fake):
         food_items.append(dict(
             item_id=None, business_id=b["business_id"], category_id=cat_id[cat], name=pname,
             description=None, original_price=float(max(20, round(rng.uniform(pmin, pmax) / 5) * 5)),
-            is_active=True, created_at=b["reviewed_at"] + timedelta(hours=rng.randint(1, 96)),
+            allergens_known=allergens_known(alg), is_active=True, created_at=b["reviewed_at"] + timedelta(hours=rng.randint(1, 96)),
             _allergens=alg, _cat=cat))
     food_items.sort(key=lambda f: f["created_at"])
     for i, fi in enumerate(food_items, start=1):
@@ -444,7 +453,8 @@ def build(cfg, NOW, rng, fake):
         return dict(listing_id=None, item_id=None, discounted_price=price, quantity_total=qty,
                     quantity_available=qty, best_before=best_before, status="active",
                     created_at=created, updated_at=None,
-                    _item=item, _day=day, _avail=qty, _nc_qty=0, _last_res=None)
+                    _item=item, _day=day, _avail=qty, _nc_qty=0, _last_res=None,
+                    _last_any=None)
 
     for b in approved:
         items = items_by_biz[b["business_id"]]
@@ -528,6 +538,8 @@ def build(cfg, NOW, rng, fake):
             code = "".join(rng.choices(CODE_ALPHABET, k=8))
         used_codes.add(code)
 
+        for lst, _ in lines:
+            lst["_last_any"] = max(lst["_last_any"] or created, created)
         if status != "cancelled":
             slot_load[slot["_k"]] += 1
             for lst, q in lines:
@@ -537,6 +549,8 @@ def build(cfg, NOW, rng, fake):
         seen_pairs.add((cust["user_id"], slot["_k"]))
         reservations.append(dict(reservation_id=None, customer_id=cust["user_id"], slot_id=slot["slot_id"],
                                  pickup_code=code, status=status, created_at=created, updated_at=updated,
+                                 picked_up_at=updated if status == "picked_up" else None,
+                                 pickup_address=biz_by_id[bid]["address"],
                                  _lines=lines, _slot=slot, _biz=bid, _cust=cust))
 
     reservations.sort(key=lambda r: r["created_at"])
@@ -545,15 +559,16 @@ def build(cfg, NOW, rng, fake):
 
     for lst in listings:
         lst["quantity_available"] = lst["quantity_total"] - lst["_nc_qty"]
-        if lst["_nc_qty"] == 0 and rng.random() < 0.03:
+        # status is only 'active' or 'cancelled'; sold out / expired are derived from
+        # quantity_available and best_before. Cancelling a listing never touches its
+        # existing reservations, so they stay valid.
+        if rng.random() < 0.03:
             lst["status"] = "cancelled"
-            lst["updated_at"] = rdt(lst["created_at"] + min5, min(lst["best_before"], NOW))
+            lo = max(lst["created_at"] + min5, lst["_last_any"] or lst["created_at"])
+            lst["updated_at"] = rdt(lo, min(lst["best_before"], NOW))
         elif lst["quantity_available"] == 0:
-            lst["status"] = "sold_out"
             lst["updated_at"] = lst["_last_res"]
-        elif lst["best_before"] <= NOW:
-            lst["status"] = "expired"
-        elif rng.random() < 0.08:
+        elif lst["best_before"] > NOW and rng.random() < 0.08:
             lst["updated_at"] = rdt(lst["created_at"] + min5, NOW)
 
     for b in rng.sample(approved, min(cfg["last_chance"], len(approved))):
@@ -574,7 +589,8 @@ def build(cfg, NOW, rng, fake):
     for r in reservations:
         for lst, q in r["_lines"]:
             reservation_items.append(dict(reservation_id=r["reservation_id"], listing_id=lst["listing_id"],
-                                          quantity=q, unit_price=lst["discounted_price"]))
+                                          quantity=q, unit_price=lst["discounted_price"],
+                                          original_unit_price=lst["_item"]["original_price"]))
 
     reviews = []
     for r in reservations:
@@ -621,8 +637,12 @@ def build(cfg, NOW, rng, fake):
             lo = first_res.get((c["user_id"], bid), c["created_at"])
             favorites.append(dict(customer_id=c["user_id"], business_id=bid, created_at=rdt(lo, NOW)))
 
+    dormant_cutoff = NOW - timedelta(days=DORMANT_DAYS + 1)
     for u in users:
-        if rng.random() < 0.9:
+        if u["_inactive"]:
+            if rng.random() < 0.7:
+                u["last_login_at"] = rdt(u["created_at"], dormant_cutoff)
+        elif rng.random() < 0.9:
             u["last_login_at"] = rdt(max(u["created_at"], last_res.get(u["user_id"], u["created_at"])), NOW)
 
     return dict(users=users, categories=categories, businesses=businesses, pickup_slots=slots,
@@ -642,7 +662,6 @@ def verify(D, NOW):
     uniq("users", "email")
     uniq("reservations", "pickup_code")
     uniq("reviews", "reservation_id")
-    uniq("businesses", "owner_id")
     assert len({(s["business_id"], s["start_time"]) for s in D["pickup_slots"]}) == len(D["pickup_slots"])
     assert len({(f["business_id"], f["name"]) for f in D["food_items"]}) == len(D["food_items"])
     users = {u["user_id"]: u for u in D["users"]}
@@ -651,6 +670,10 @@ def verify(D, NOW):
     items = {i["item_id"]: i for i in D["food_items"]}
     lst = {l["listing_id"]: l for l in D["listings"]}
     res = {r["reservation_id"]: r for r in D["reservations"]}
+    assert all(u["role"] in ("admin", "owner", "customer") for u in D["users"]), "ISA: invalid role"
+    alg_rows = defaultdict(int)
+    for fa in D["food_item_allergens"]:
+        alg_rows[fa["item_id"]] += 1
 
     for b in D["businesses"]:
         assert users[b["owner_id"]]["role"] == "owner"
@@ -665,10 +688,13 @@ def verify(D, NOW):
         assert 1 <= s["capacity"] <= 200 and biz[s["business_id"]]["approval_status"] == "approved"
     for i in D["food_items"]:
         assert i["original_price"] > 0 and biz[i["business_id"]]["approval_status"] == "approved"
+        assert i["allergens_known"] or alg_rows[i["item_id"]] == 0, "allergens listed but not known"
     for l in D["listings"]:
         assert 0 < l["discounted_price"] < items[l["item_id"]]["original_price"]
         assert 0 <= l["quantity_available"] <= l["quantity_total"]
         assert l["created_at"] <= NOW, "listing creation time is in the future"
+        assert l["status"] in ("active", "cancelled"), "invalid listing status"
+        assert l["best_before"] > l["created_at"], "best_before must be after created_at"
     reserved = defaultdict(int)
     load = defaultdict(int)
     for r in D["reservations"]:
@@ -678,6 +704,14 @@ def verify(D, NOW):
         assert r["created_at"] < s["start_time"] and s["status"] == "open"
         if r["status"] in ("picked_up", "no_show"):
             assert s["end_time"] <= NOW
+        if s["end_time"] <= NOW:
+            assert r["status"] in ("picked_up", "no_show", "cancelled"), "past slot still pending/confirmed"
+        if r["status"] == "pending":
+            assert s["start_time"] > NOW
+        assert (r["status"] == "picked_up") == (r["picked_up_at"] is not None), "picked_up_at mismatch"
+        if r["picked_up_at"] is not None:
+            assert s["start_time"] <= r["picked_up_at"] <= NOW
+        assert r["pickup_address"] == biz[s["business_id"]]["address"], "pickup_address snapshot"
         if r["status"] != "cancelled":
             load[r["slot_id"]] += 1
     for sid, n in load.items():
@@ -686,6 +720,12 @@ def verify(D, NOW):
         r, l = res[ri["reservation_id"]], lst[ri["listing_id"]]
         assert items[l["item_id"]]["business_id"] == slots[r["slot_id"]]["business_id"], "different business"
         assert ri["unit_price"] == l["discounted_price"] and ri["quantity"] > 0
+        assert ri["original_unit_price"] > ri["unit_price"], "original_unit_price must exceed unit_price"
+        assert ri["original_unit_price"] == items[l["item_id"]]["original_price"]
+        assert slots[r["slot_id"]]["end_time"] <= l["best_before"], "slot ends after best_before"
+        assert l["created_at"] < r["created_at"]
+        if l["status"] == "cancelled":
+            assert r["created_at"] <= l["updated_at"], "reservation made after listing was cancelled"
         if r["status"] != "cancelled":
             reserved[ri["listing_id"]] += ri["quantity"]
     for l in D["listings"]:
@@ -695,8 +735,10 @@ def verify(D, NOW):
         assert v["created_at"] <= NOW and 1 <= v["rating"] <= 5
         assert v["owner_reply"] is None or v["replied_at"] is not None
         assert (v["status"] == "removed") == (v["removed_by"] is not None)
+        assert v["removed_by"] is None or users[v["removed_by"]]["role"] == "admin"
     for f in D["favorites"]:
-        assert f["customer_id"] in users and f["business_id"] in biz and f["created_at"] <= NOW
+        assert users[f["customer_id"]]["role"] == "customer" and f["business_id"] in biz
+        assert f["created_at"] <= NOW
     assert {c["category_id"] for c in D["categories"]} <= {i["category_id"] for i in D["food_items"]}, \
         "unused category exists"
 
@@ -747,7 +789,7 @@ def main():
     ap.add_argument("--port", type=int, default=int(os.getenv("MYSQL_PORT", "3306")))
     ap.add_argument("--user", default=os.getenv("MYSQL_USER", "root"))
     ap.add_argument("--password", default=os.getenv("MYSQL_PASSWORD", ""))
-    ap.add_argument("--database", default=os.getenv("MYSQL_DATABASE", "ByteBites"))
+    ap.add_argument("--database", default=os.getenv("MYSQL_DATABASE", DB_NAME))
     args = ap.parse_args()
 
     from faker import Faker
