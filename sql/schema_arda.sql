@@ -49,68 +49,6 @@ CREATE TABLE listings (
   FOREIGN KEY (item_id) REFERENCES food_items(item_id) ON DELETE CASCADE
 );
 
--- ---------------------------------------------------------------
--- Triggers (Arda): rules a CHECK cannot express, because a CHECK
--- sees only its own row and cannot use NOW()
--- ---------------------------------------------------------------
-DELIMITER //
-
--- NFR-03: a new listing must be cheaper than its food item
-CREATE TRIGGER trg_listings_price_insert
-BEFORE INSERT ON listings
-FOR EACH ROW
-BEGIN
-  IF NEW.discounted_price >= (SELECT original_price FROM food_items WHERE item_id = NEW.item_id) THEN
-    SIGNAL SQLSTATE '45000'
-      SET MESSAGE_TEXT = 'discounted_price must be lower than the original_price of the food item';
-  END IF;
-END//
-
--- NFR-03: same rule when the price changes; FR-13: best_before cannot be
--- moved before the end of a slot that already has a pending/confirmed reservation
-CREATE TRIGGER trg_listings_update
-BEFORE UPDATE ON listings
-FOR EACH ROW
-BEGIN
-  IF (NEW.discounted_price <> OLD.discounted_price OR NEW.item_id <> OLD.item_id)
-     AND NEW.discounted_price >= (SELECT original_price FROM food_items WHERE item_id = NEW.item_id) THEN
-    SIGNAL SQLSTATE '45000'
-      SET MESSAGE_TEXT = 'discounted_price must be lower than the original_price of the food item';
-  END IF;
-
-  IF NEW.best_before < OLD.best_before AND EXISTS (
-       SELECT 1
-       FROM reservation_items ri
-       JOIN reservations r  ON r.reservation_id = ri.reservation_id
-       JOIN pickup_slots s ON s.slot_id = r.slot_id
-       WHERE ri.listing_id = NEW.listing_id
-         AND r.status IN ('pending', 'confirmed')
-         AND s.end_time > NEW.best_before) THEN
-    SIGNAL SQLSTATE '45000'
-      SET MESSAGE_TEXT = 'best_before cannot be earlier than the end of a reserved pickup slot';
-  END IF;
-END//
-
--- NFR-03: the original price cannot drop to or below the discounted price
--- of an active listing (status = 'active' and not expired)
-CREATE TRIGGER trg_food_items_price_update
-BEFORE UPDATE ON food_items
-FOR EACH ROW
-BEGIN
-  IF NEW.original_price < OLD.original_price AND EXISTS (
-       SELECT 1
-       FROM listings l
-       WHERE l.item_id = NEW.item_id
-         AND l.status = 'active'
-         AND l.best_before > NOW()
-         AND l.discounted_price >= NEW.original_price) THEN
-    SIGNAL SQLSTATE '45000'
-      SET MESSAGE_TEXT = 'original_price must stay above the discounted_price of active listings';
-  END IF;
-END//
-
-DELIMITER ;
-
 INSERT INTO allergens (name) VALUES
  ('gluten'), ('crustaceans'), ('eggs'), ('fish'), ('peanuts'), ('soy'), ('milk'),
  ('nuts'), ('celery'), ('mustard'), ('sesame'), ('sulphites'),

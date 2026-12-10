@@ -8,10 +8,11 @@ Every member runs **their own local MySQL server**. The database itself is not s
 
 | File | What it does |
 |---|---|
-| `sql/schema.sql` | Drops and recreates the `bytebites` database: tables, keys, constraints and triggers |
+| `sql/schema.sql` | Drops and recreates the `bytebites` database: tables, keys, constraints and views |
+| `sql/triggers/*.sql` | One trigger per file; run them after `seed.py` (see `sql/triggers/README.md`) |
 | `sql/seed.py` | Fills the tables with realistic sample data (same data on every computer, fixed random seed) |
 
-Anyone can rebuild an identical database from these two files in about a minute.
+Anyone can rebuild an identical database from these files in about a minute.
 
 ## First-time setup
 
@@ -20,8 +21,10 @@ Anyone can rebuild an identical database from these two files in about a minute.
 Either install **MySQL Server 8.0 + MySQL Workbench** from https://dev.mysql.com/downloads/installer/ (remember the root password you choose), or run it with Docker:
 
 ```
-docker run -d --name bytebites-db -e MYSQL_ROOT_PASSWORD=password -p 127.0.0.1:3306:3306 mysql:8.0
+docker run -d --name bytebites-db -e MYSQL_ROOT_PASSWORD=password -p 127.0.0.1:3306:3306 mysql:8.0 --default-time-zone=+03:00
 ```
+
+`--default-time-zone=+03:00` makes `NOW()` in MySQL match Istanbul time, the same clock `seed.py` uses; without it the container runs on UTC and time-based queries (e.g. Q-11) return the wrong rows. A native MySQL install already uses the computer's time zone, so it needs nothing extra.
 
 ### 2. Python environment
 
@@ -53,7 +56,17 @@ python sql/seed.py --size full --password YOUR_MYSQL_PASSWORD
 
 Check in Workbench: `SELECT COUNT(*) FROM bytebites.listings;` should return about 11,000 rows.
 
-### 6. Run the app
+### 6. Create the triggers
+
+Run every file in `sql/triggers/` (Workbench: open each file and Execute all). From a terminal, one file at a time:
+
+```
+mysql -u root -p < sql/triggers/trg_listings_price_insert.sql
+```
+
+Check: `SHOW TRIGGERS FROM bytebites;` lists all of them.
+
+### 7. Run the app
 
 ```
 flask run --debug
@@ -67,6 +80,7 @@ Open http://127.0.0.1:5000.
 git pull
 mysql -u root -p < sql/schema.sql                   (or run it in Workbench)
 python sql/seed.py --size full --password YOUR_MYSQL_PASSWORD
+(then run every file in sql/triggers/)
 ```
 
 `schema.sql` drops the old database first, so this always gives a clean, up-to-date copy.
@@ -80,7 +94,7 @@ python sql/seed.py --size full --password YOUR_MYSQL_PASSWORD
 | `sql/queries_<name>.sql` | That member's complex queries from Milestone 2 |
 | `sql/tests_<name>.sql` | Integrity constraint tests: each statement marked *Expected: ERROR* must fail. Runs in one transaction and rolls back, so it leaves no data. Run with `mysql -u root -p --force < sql/tests_<name>.sql`, or in Workbench turn off *Query → Stop Script Execution on Errors* first |
 
-Run these only after `schema.sql` and `seed.py`.
+Run these only after `schema.sql`, `seed.py` and the triggers.
 
 ## Team rules
 
