@@ -159,6 +159,30 @@ CREATE TABLE reservation_items (
         CHECK (original_unit_price > unit_price)
 ) ENGINE=InnoDB;
 
+CREATE VIEW v_reservation_total AS
+SELECT
+    reservation_id,
+    SUM(quantity * unit_price) AS total_amount
+FROM reservation_items
+GROUP BY reservation_id;
+
+CREATE VIEW v_slot_capacity AS
+SELECT
+    s.slot_id,
+    s.business_id,
+    s.start_time,
+    s.end_time,
+    s.capacity,
+    s.status,
+    s.capacity - COUNT(r.reservation_id) AS remaining
+FROM pickup_slots s
+LEFT JOIN reservations r
+    ON r.slot_id = s.slot_id
+    AND r.status <> 'cancelled'
+GROUP BY s.slot_id;
+
+
+
 CREATE TABLE reviews (
   review_id INT AUTO_INCREMENT PRIMARY KEY,
   reservation_id INT NOT NULL UNIQUE,
@@ -183,6 +207,21 @@ CREATE TABLE favorites (
   FOREIGN KEY (customer_id) REFERENCES users(user_id) ON DELETE CASCADE,
   FOREIGN KEY (business_id) REFERENCES businesses(business_id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
+
+CREATE VIEW v_slot_capacity AS
+SELECT
+    s.slot_id,
+    s.business_id,
+    s.start_time,
+    s.end_time,
+    s.capacity,
+    s.status,
+    s.capacity - COUNT(r.reservation_id) AS remaining
+FROM pickup_slots s
+LEFT JOIN reservations r
+    ON r.slot_id = s.slot_id
+    AND r.status <> 'cancelled'
+GROUP BY s.slot_id;
 
 -- ---------------------------------------------------------------
 -- Triggers (Arda): rules a CHECK cannot express, because a CHECK
