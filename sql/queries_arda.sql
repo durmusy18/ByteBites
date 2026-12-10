@@ -25,7 +25,9 @@ FROM listings l
 JOIN food_items f ON f.item_id     = l.item_id
 JOIN businesses b ON b.business_id = f.business_id
 JOIN categories c ON c.category_id = f.category_id
+JOIN users o      ON o.user_id     = b.owner_id
 WHERE b.approval_status = 'approved'          -- customer-facing visibility
+  AND o.status = 'active'                     -- owner not suspended or deleted
   AND f.is_active = TRUE
   AND l.status = 'active'
   AND l.quantity_available > 0                -- derived: not sold out
@@ -65,7 +67,9 @@ SELECT l.listing_id,
 FROM listings l
 JOIN food_items f ON f.item_id     = l.item_id
 JOIN businesses b ON b.business_id = f.business_id
+JOIN users o      ON o.user_id     = b.owner_id
 WHERE b.approval_status = 'approved'
+  AND o.status = 'active'
   AND f.is_active = TRUE
   AND l.status = 'active'
   AND l.quantity_available > 0
