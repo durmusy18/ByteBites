@@ -208,20 +208,18 @@ CREATE TABLE favorites (
   FOREIGN KEY (business_id) REFERENCES businesses(business_id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
-CREATE VIEW v_slot_capacity AS
+CREATE VIEW v_business_rating AS
 SELECT
-    s.slot_id,
     s.business_id,
-    s.start_time,
-    s.end_time,
-    s.capacity,
-    s.status,
-    s.capacity - COUNT(r.reservation_id) AS remaining
-FROM pickup_slots s
-LEFT JOIN reservations r
-    ON r.slot_id = s.slot_id
-    AND r.status <> 'cancelled'
-GROUP BY s.slot_id;
+    ROUND(AVG(v.rating), 2) AS avg_rating,
+    COUNT(*) AS review_count
+FROM reviews v
+JOIN reservations r
+    ON r.reservation_id = v.reservation_id
+JOIN pickup_slots s
+    ON s.slot_id = r.slot_id
+WHERE v.status = 'visible'
+GROUP BY s.business_id;
 
 -- ---------------------------------------------------------------
 -- Triggers (Arda): rules a CHECK cannot express, because a CHECK
