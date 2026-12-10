@@ -1,5 +1,6 @@
-CREATE DATABASE ByteBites;
-USE ByteBites;
+DROP DATABASE IF EXISTS bytebites;
+CREATE DATABASE bytebites;
+USE bytebites;
 CREATE TABLE users (
   user_id INT AUTO_INCREMENT PRIMARY KEY,
   full_name VARCHAR(100) NOT NULL,
@@ -79,6 +80,7 @@ CREATE TABLE food_items (
   description TEXT NULL,
   original_price DECIMAL(8,2) NOT NULL CHECK (original_price > 0),
   is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  allergens_known BOOLEAN NOT NULL DEFAULT FALSE,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   UNIQUE (business_id, name),
   FOREIGN KEY (business_id) REFERENCES businesses(business_id) ON DELETE CASCADE,
@@ -101,47 +103,60 @@ CREATE TABLE listings (
   quantity_total SMALLINT UNSIGNED NOT NULL CHECK (quantity_total > 0),
   quantity_available SMALLINT UNSIGNED NOT NULL,
   best_before DATETIME NOT NULL,
-  status ENUM('active','sold_out','expired','cancelled') NOT NULL DEFAULT 'active',
+  status ENUM('active','cancelled') NOT NULL DEFAULT 'active',
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME NULL ON UPDATE CURRENT_TIMESTAMP,
   CHECK (quantity_available <= quantity_total),
+  CHECK (best_before > created_at),
   INDEX (status, best_before),
   FOREIGN KEY (item_id) REFERENCES food_items(item_id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
 CREATE TABLE reservations (
-  reservation_id INT NOT NULL AUTO_INCREMENT,
-  customer_id INT NOT NULL,
-  slot_id INT NOT NULL,
-  pickup_code CHAR(8) NOT NULL,
-  status ENUM('pending','confirmed','picked_up','no_show','cancelled')
-    NOT NULL DEFAULT 'pending',
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at DATETIME NULL DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP,
+    reservation_id INT NOT NULL AUTO_INCREMENT,
+    customer_id INT NOT NULL,
+    slot_id INT NOT NULL,
+    pickup_code CHAR(8) NOT NULL,
+    pickup_address VARCHAR(255) NOT NULL,
+    status ENUM('pending', 'confirmed', 'picked_up', 'no_show', 'cancelled')
+        NOT NULL DEFAULT 'pending',
+    picked_up_at DATETIME NULL DEFAULT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NULL DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP,
 
-  PRIMARY KEY (reservation_id),
-  UNIQUE KEY uq_reservations_pickup_code (pickup_code),
-  KEY idx_reservations_customer_status (customer_id, status),
-  KEY idx_reservations_slot (slot_id),
-  CONSTRAINT fk_reservations_customer FOREIGN KEY (customer_id)
-    REFERENCES users (user_id) ON DELETE RESTRICT,
-  CONSTRAINT fk_reservations_slot FOREIGN KEY (slot_id)
-    REFERENCES pickup_slots (slot_id) ON DELETE RESTRICT
+    PRIMARY KEY (reservation_id),
+    UNIQUE KEY uq_reservations_pickup_code (pickup_code),
+    KEY idx_reservations_customer_status (customer_id, status),
+
+    CONSTRAINT fk_reservations_customer FOREIGN KEY (customer_id)
+        REFERENCES users (user_id) ON DELETE RESTRICT,
+    CONSTRAINT fk_reservations_slot FOREIGN KEY (slot_id)
+        REFERENCES pickup_slots (slot_id) ON DELETE RESTRICT,
+    CONSTRAINT chk_reservations_picked_up_at
+        CHECK ((status = 'picked_up') = (picked_up_at IS NOT NULL))
 ) ENGINE=InnoDB;
 
 CREATE TABLE reservation_items (
-  reservation_id INT NOT NULL,
-  listing_id INT NOT NULL,
-  quantity SMALLINT UNSIGNED NOT NULL,
-  unit_price DECIMAL(8,2) NOT NULL,
+    reservation_id INT NOT NULL,
+    listing_id INT NOT NULL,
+    quantity SMALLINT UNSIGNED NOT NULL,
+    unit_price DECIMAL(8,2) NOT NULL,
+    original_unit_price DECIMAL(8,2) NOT NULL,
 
-  PRIMARY KEY (reservation_id, listing_id),
-  CONSTRAINT fk_reservation_items_reservation FOREIGN KEY (reservation_id)
-    REFERENCES reservations (reservation_id) ON DELETE CASCADE,
-  CONSTRAINT fk_reservation_items_listing FOREIGN KEY (listing_id)
-    REFERENCES listings (listing_id) ON DELETE RESTRICT,
-  CONSTRAINT chk_reservation_items_quantity CHECK (quantity > 0),
-  CONSTRAINT chk_reservation_items_unit_price CHECK (unit_price > 0)
+    PRIMARY KEY (reservation_id, listing_id),
+
+    CONSTRAINT fk_reservation_items_reservation FOREIGN KEY (reservation_id)
+        REFERENCES reservations (reservation_id) ON DELETE CASCADE,
+    CONSTRAINT fk_reservation_items_listing FOREIGN KEY (listing_id)
+        REFERENCES listings (listing_id) ON DELETE RESTRICT,
+    CONSTRAINT chk_reservation_items_quantity
+        CHECK (quantity > 0),
+    CONSTRAINT chk_reservation_items_unit_price
+        CHECK (unit_price > 0),
+    CONSTRAINT chk_reservation_items_original_unit_price
+        CHECK (original_unit_price > 0),
+    CONSTRAINT chk_reservation_items_discount
+        CHECK (original_unit_price > unit_price)
 ) ENGINE=InnoDB;
 
 CREATE TABLE reviews (
@@ -168,3 +183,65 @@ CREATE TABLE favorites (
   FOREIGN KEY (customer_id) REFERENCES users(user_id) ON DELETE CASCADE,
   FOREIGN KEY (business_id) REFERENCES businesses(business_id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
+
+-- ---------------------------------------------------------------
+-- Triggers (Arda): rules a CHECK cannot express, because a CHECK
+-- sees only its own row and cannot use NOW()
+-- ---------------------------------------------------------------
+DELIMITER //
+
+-- NFR-03: a new listing must be cheaper than its food item
+CREATE TRIGGER trg_listings_price_insert
+BEFORE INSERT ON listings
+FOR EACH ROW
+BEGIN
+  IF NEW.discounted_price >= (SELECT original_price FROM food_items WHERE item_id = NEW.item_id) THEN
+    SIGNAL SQLSTATE '45000'
+      SET MESSAGE_TEXT = 'discounted_price must be lower than the original_price of the food item';
+  END IF;
+END//
+
+-- NFR-03: same rule when the price changes; FR-13: best_before cannot be
+-- moved before the end of a slot that already has a pending/confirmed reservation
+CREATE TRIGGER trg_listings_update
+BEFORE UPDATE ON listings
+FOR EACH ROW
+BEGIN
+  IF (NEW.discounted_price <> OLD.discounted_price OR NEW.item_id <> OLD.item_id)
+     AND NEW.discounted_price >= (SELECT original_price FROM food_items WHERE item_id = NEW.item_id) THEN
+    SIGNAL SQLSTATE '45000'
+      SET MESSAGE_TEXT = 'discounted_price must be lower than the original_price of the food item';
+  END IF;
+
+  IF NEW.best_before < OLD.best_before AND EXISTS (
+       SELECT 1
+       FROM reservation_items ri
+       JOIN reservations r  ON r.reservation_id = ri.reservation_id
+       JOIN pickup_slots s ON s.slot_id = r.slot_id
+       WHERE ri.listing_id = NEW.listing_id
+         AND r.status IN ('pending', 'confirmed')
+         AND s.end_time > NEW.best_before) THEN
+    SIGNAL SQLSTATE '45000'
+      SET MESSAGE_TEXT = 'best_before cannot be earlier than the end of a reserved pickup slot';
+  END IF;
+END//
+
+-- NFR-03: the original price cannot drop to or below the discounted price
+-- of an active listing (status = 'active' and not expired)
+CREATE TRIGGER trg_food_items_price_update
+BEFORE UPDATE ON food_items
+FOR EACH ROW
+BEGIN
+  IF NEW.original_price < OLD.original_price AND EXISTS (
+       SELECT 1
+       FROM listings l
+       WHERE l.item_id = NEW.item_id
+         AND l.status = 'active'
+         AND l.best_before > NOW()
+         AND l.discounted_price >= NEW.original_price) THEN
+    SIGNAL SQLSTATE '45000'
+      SET MESSAGE_TEXT = 'original_price must stay above the discounted_price of active listings';
+  END IF;
+END//
+
+DELIMITER ;
