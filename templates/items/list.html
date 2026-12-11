@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>My food items</h1>
+{% for m in get_flashed_messages() %}<p><strong>{{ m }}</strong></p>{% endfor %}
+<p><a href="{{ url_for('items.new_item') }}">+ Add a new item</a></p>
+
+<table>
+    <tr>
+        <th>Name</th>
+        <th>Category</th>
+        <th>Original price</th>
+        <th>Allergens</th>
+        <th>Active listings</th>
+        <th>Status</th>
+    </tr>
+    {% for i in items %}
+    <tr>
+        <td>{{ i.name }}</td>
+        <td>{{ i.category }}</td>
+        <td>{{ i.original_price }} TL</td>
+        {# three cases: unknown / known and none / known with a list #}
+        <td>{% if not i.allergens_known %}<em>unknown</em>{% else %}{{ i.allergens or 'none' }}{% endif %}</td>
+        <td>{{ i.active_listings }}</td>
+        <td>{{ 'active' if i.is_active else 'inactive' }}</td>
+    </tr>
+    {% else %}
+    <tr>
+        <td colspan="6">No items yet.</td>
+    </tr>
+    {% endfor %}
+</table>
+{% endblock %}

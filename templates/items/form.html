@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>Add a food item</h1>
+{% for m in get_flashed_messages() %}<p><strong>{{ m }}</strong></p>{% endfor %}
+
+{# POST: this form changes the database. Values are kept after an error. #}
+<form method="post">
+    <label>Name <input type="text" name="name" maxlength="120" required value="{{ form.get('name', '') }}"></label>
+    <label>Category
+        <select name="category_id" required>
+            <option value="">Choose…</option>
+            {% for c in categories %}
+            <option value="{{ c.category_id }}" {% if form.get('category_id')==c.category_id|string %}selected{% endif
+                %}>{{ c.name }}</option>
+            {% endfor %}
+        </select>
+    </label>
+    <label>Original price (TL) <input type="number" name="original_price" min="0.01" max="999999.99" step="0.01"
+            required value="{{ form.get('original_price', '') }}"></label>
+    <label>Description <textarea name="description">{{ form.get('description', '') }}</textarea></label>
+
+    <fieldset>
+        <legend>Allergens</legend>
+        {% for a in allergens %}
+        <label><input type="checkbox" name="allergen" value="{{ a.allergen_id }}" {% if a.allergen_id|string in
+                form.getlist('allergen') %}checked{% endif %}> {{ a.name }}</label>
+        {% endfor %}
+        <label><input type="checkbox" name="allergens_known" {% if form.get('allergens_known') %}checked{% endif %}> The
+            allergen list is complete (tick it also when the item has no allergens)</label>
+    </fieldset>
+
+    <button type="submit">Save</button>
+    <a href="{{ url_for('items.list_items') }}">Cancel</a>
+</form>
+{% endblock %}
