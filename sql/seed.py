@@ -767,9 +767,11 @@ def write_db(args, D):
                     cur.execute(f"SELECT COUNT(*) FROM {t}")
                     if cur.fetchone()[0]:
                         sys.exit(f"Table '{t}' is not empty. Use --reset to empty it.")
+            cur.execute("SET @seeding = 1")
             for t in TABLE_ORDER:
                 bulk_insert(cur, t, D[t])
                 print(f"  {t:<20} {len(D[t]):>7} rows")
+            cur.execute("SET @seeding = 0")
         conn.commit()
     except Exception:
         conn.rollback()
