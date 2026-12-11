@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>Businesses waiting for approval</h1>
+{% for m in get_flashed_messages() %}<p><strong>{{ m }}</strong></p>{% endfor %}
+
+<table>
+    <tr>
+        <th>Business</th>
+        <th>Type</th>
+        <th>District / address</th>
+        <th>Phone</th>
+        <th>Owner</th>
+        <th>Registered</th>
+        <th></th>
+    </tr>
+    {% for b in businesses %}
+    <tr>
+        <td>{{ b.name }}</td>
+        <td>{{ b.business_type }}</td>
+        <td>{{ b.district }}<br>{{ b.address }}</td>
+        <td>{{ b.phone }}</td>
+        <td>{{ b.owner_name }}<br>{{ b.owner_email }}</td>
+        <td>{{ b.created_at }}</td>
+        <td>
+            <form method="post" action="{{ url_for('businesses.approve_business', business_id=b.business_id) }}">
+                <button type="submit">Approve</button>
+            </form>
+            <form method="post" action="{{ url_for('businesses.reject_business', business_id=b.business_id) }}">
+                <input type="text" name="rejection_reason" maxlength="255" required placeholder="Reason">
+                <button type="submit">Reject</button>
+            </form>
+        </td>
+    </tr>
+    {% else %}
+    <tr>
+        <td colspan="7">No businesses are waiting.</td>
+    </tr>
+    {% endfor %}
+</table>
+{% endblock %}

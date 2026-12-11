@@ -200,3 +200,73 @@ def delete_business(business_id):
     finally:
         connection.close()
     return redirect(url_for("businesses.owner_list"))
+
+
+@bp.route("/admin/businesses/pending")
+@role_required("admin")
+def admin_pending():
+    connection = get_connection()
+    try:
+        with connection.cursor() as cursor:
+            # JOIN users: the admin also sees who the owner is.
+            cursor.execute("""
+                SELECT b.business_id, b.name, b.business_type, b.district, b.address,
+                       b.phone, b.created_at,
+                       u.full_name AS owner_name, u.email AS owner_email
+                FROM businesses b
+                JOIN users u ON u.user_id = b.owner_id
+                WHERE b.approval_status = 'pending'
+                ORDER BY b.created_at
+            """)
+            businesses = cursor.fetchall()
+    finally:
+        connection.close()
+    return render_template("businesses/admin_pending.html", businesses=businesses)
+
+
+@bp.route("/admin/businesses/<int:business_id>/approve", methods=["POST"])
+@role_required("admin")
+def approve_business(business_id):
+    connection = get_connection()
+    try:
+        with connection.cursor() as cursor:
+            # "AND approval_status = 'pending'": a business can be decided only once.
+            cursor.execute("""
+                UPDATE businesses
+                SET approval_status = 'approved', reviewed_by = %s, reviewed_at = NOW()
+                WHERE business_id = %s AND approval_status = 'pending'
+            """, (session["user_id"], business_id))
+            connection.commit()
+            if cursor.rowcount == 0:
+                flash("This business does not exist or was already reviewed.")
+            else:
+                flash("The business was approved.")
+    finally:
+        connection.close()
+    return redirect(url_for("businesses.admin_pending"))
+
+
+@bp.route("/admin/businesses/<int:business_id>/reject", methods=["POST"])
+@role_required("admin")
+def reject_business(business_id):
+    reason = request.form.get("rejection_reason", "").strip()
+    if not reason or len(reason) > 255:
+        flash("A rejection reason is required (at most 255 characters).")
+        return redirect(url_for("businesses.admin_pending"))
+    connection = get_connection()
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("""
+                UPDATE businesses
+                SET approval_status = 'rejected', reviewed_by = %s, reviewed_at = NOW(),
+                    rejection_reason = %s
+                WHERE business_id = %s AND approval_status = 'pending'
+            """, (session["user_id"], reason, business_id))
+            connection.commit()
+            if cursor.rowcount == 0:
+                flash("This business does not exist or was already reviewed.")
+            else:
+                flash("The business was rejected.")
+    finally:
+        connection.close()
+    return redirect(url_for("businesses.admin_pending"))
