@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>Surplus food listings</h1>
+
+<form method="get" action="{{ url_for('listings.search') }}">
+    <label>District
+        <select name="district">
+            <option value="">All</option>
+            {% for d in districts %}
+            <option {% if args.get('district')==d %}selected{% endif %}>{{ d }}</option>
+            {% endfor %}
+        </select>
+    </label>
+
+    <label>Category
+        <select name="category_id">
+            <option value="">All</option>
+            {% for c in categories %}
+            <option value="{{ c.category_id }}" {% if args.get('category_id')==c.category_id|string %}selected{% endif
+                %}>{{ c.name }}</option>
+            {% endfor %}
+        </select>
+    </label>
+
+    <label>Business type
+        <select name="business_type">
+            <option value="">All</option>
+            {% for t in business_types %}
+            <option {% if args.get('business_type')==t %}selected{% endif %}>{{ t }}</option>
+            {% endfor %}
+        </select>
+    </label>
+
+    <label>Price (TL)
+        <input type="number" name="min_price" min="0" step="0.01" placeholder="min"
+            value="{{ args.get('min_price', '') }}">
+        <input type="number" name="max_price" min="0" step="0.01" placeholder="max"
+            value="{{ args.get('max_price', '') }}">
+    </label>
+
+    <label>Pickup within
+        <select name="hours">
+            <option value="">Any time</option>
+            {% for h in [3, 6, 24, 48] %}
+            <option value="{{ h }}" {% if args.get('hours')==h|string %}selected{% endif %}>{{ h }} hours</option>
+            {% endfor %}
+        </select>
+    </label>
+
+    <label>Sort by
+        <select name="sort">
+            <option value="discount" {% if args.get('sort')=='discount' %}selected{% endif %}>Highest discount</option>
+            <option value="price" {% if args.get('sort')=='price' %}selected{% endif %}>Lowest price</option>
+            <option value="expiry" {% if args.get('sort')=='expiry' %}selected{% endif %}>Expiring first</option>
+        </select>
+    </label>
+
+    <fieldset>
+        <legend>Without these allergens</legend>
+        {% for a in allergens %}
+        <label><input type="checkbox" name="allergen" value="{{ a.allergen_id }}" {% if a.allergen_id in excluded
+                %}checked{% endif %}> {{ a.name }}</label>
+        {% endfor %}
+    </fieldset>
+
+    <button type="submit">Search</button>
+    <a href="{{ url_for('listings.search') }}">Clear</a>
+</form>
+
+<table>
+    <tr>
+        <th>Item</th>
+        <th>Category</th>
+        <th>Business</th>
+        <th>District</th>
+        <th>Original</th>
+        <th>Price</th>
+        <th>Discount</th>
+        <th>Left</th>
+        <th>Best before</th>
+    </tr>
+    {% for l in listings %}
+    <tr>
+        <td>{{ l.item }}</td>
+        <td>{{ l.category }}</td>
+        <td>{{ l.business }}</td>
+        <td>{{ l.district }}</td>
+        <td>{{ l.original_price }} TL</td>
+        <td>{{ l.discounted_price }} TL</td>
+        <td>%{{ l.discount_pct }}</td>
+        <td>{{ l.quantity_available }}</td>
+        <td>{{ l.best_before.strftime("%d.%m %H:%M") }}</td>
+    </tr>
+    {% else %}
+    <tr>
+        <td colspan="9">No listings found.</td>
+    </tr>
+    {% endfor %}
+</table>
+
+<p>
+    {% if page > 1 %}
+    <a href="{{ url_for('listings.search', **dict(args.to_dict(flat=False), page=page - 1)) }}">&laquo; Previous</a>
+    {% endif %}
+    Page {{ page }}
+    {% if listings|length == page_size %}
+    <a href="{{ url_for('listings.search', **dict(args.to_dict(flat=False), page=page + 1)) }}">Next &raquo;</a>
+    {% endif %}
+</p>
+{% endblock %}
