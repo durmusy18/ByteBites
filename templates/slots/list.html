@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>Pickup slots of '{{ business.name }}'</h1>
+{% for m in get_flashed_messages() %}<p><strong>{{ m }}</strong></p>{% endfor %}
+<p>
+    <a href="{{ url_for('slots.new_slot', business_id=business.business_id) }}">+ Add a new slot</a> ·
+    <a href="{{ url_for('businesses.owner_list') }}">Back to my businesses</a>
+</p>
+
+<table>
+    <tr>
+        <th>Date</th>
+        <th>Time</th>
+        <th>Capacity</th>
+        <th>Used</th>
+        <th>Remaining</th>
+        <th>Status</th>
+        <th></th>
+    </tr>
+    {% for s in slots %}
+    <tr>
+        <td>{{ s.start_time.strftime('%Y-%m-%d') }}</td>
+        <td>{{ s.start_time.strftime('%H:%M') }} – {{ s.end_time.strftime('%H:%M') }}</td>
+        <td>{{ s.capacity }}</td>
+        <td>{{ s.used }}</td>
+        <td>{{ s.remaining }}</td>
+        <td>{{ s.status }}{% if not s.upcoming %} (past){% endif %}</td>
+        <td>
+            {# Only open, not yet started slots can be changed. #}
+            {% if s.status == 'open' and s.upcoming %}
+            <a href="{{ url_for('slots.edit_slot', slot_id=s.slot_id) }}">Edit</a>
+            <form method="post" action="{{ url_for('slots.cancel_slot', slot_id=s.slot_id) }}"
+                  style="display:inline"
+                  onsubmit="return confirm('Cancel this slot? Its pending and confirmed reservations will be cancelled too.');">
+                <button type="submit">Cancel</button>
+            </form>
+            {% endif %}
+        </td>
+    </tr>
+    {% else %}
+    <tr>
+        <td colspan="7">No slots yet.</td>
+    </tr>
+    {% endfor %}
+</table>
+{% endblock %}
