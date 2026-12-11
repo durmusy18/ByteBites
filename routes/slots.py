@@ -185,3 +185,55 @@ def edit_slot(slot_id):
         connection.close()
     return render_template("slots/form.html", business=business, slot=slot,
                            form=request.form, locked=locked)
+
+@bp.route("/owner/slots/<int:slot_id>/cancel", methods=["POST"])
+@role_required("owner")
+def cancel_slot(slot_id):
+    connection = get_connection()
+    try:
+        connection.begin()
+        with connection.cursor() as cursor:
+            # 1) Lock the slot first (same lock order as reservations.py: slot, then listings).
+            slot = own_slot_or_404(cursor, slot_id, lock=True)
+            back = url_for("slots.list_slots", business_id=slot["business_id"])
+            if slot["status"] != "open" or slot["start_time"] <= datetime.now():
+                flash("Only open slots that have not started yet can be cancelled.")
+                return redirect(back)
+            try:
+                # 2) How many items of each listing are in the active reservations of this slot?
+                #    This must run BEFORE step 4, while the reservations are still pending/confirmed.
+                cursor.execute("""
+                    SELECT ri.listing_id, SUM(ri.quantity) AS quantity
+                    FROM reservation_items ri
+                    JOIN reservations r ON r.reservation_id = ri.reservation_id
+                    WHERE r.slot_id = %s AND r.status IN ('pending', 'confirmed')
+                    GROUP BY ri.listing_id
+                    ORDER BY ri.listing_id
+                """, (slot_id,))
+                # 3) Give the items back to stock (each UPDATE also locks that listing row).
+                for row in cursor.fetchall():
+                    cursor.execute("""
+                        UPDATE listings SET quantity_available = quantity_available + %s
+                        WHERE listing_id = %s
+                    """, (row["quantity"], row["listing_id"]))
+                # 4) Cancel the active reservations (picked_up and no_show are not touched).
+                cursor.execute("""
+                    UPDATE reservations SET status = 'cancelled'
+                    WHERE slot_id = %s AND status IN ('pending', 'confirmed')
+                """, (slot_id,))
+                cancelled = cursor.rowcount
+                # 5) Cancel the slot itself.
+                cursor.execute("""
+                    UPDATE pickup_slots SET status = 'cancelled'
+                    WHERE slot_id = %s AND status = 'open'
+                """, (slot_id,))
+                connection.commit()
+                flash(f"The slot was cancelled. {cancelled} reservation(s) were cancelled "
+                      f"and their items were returned to stock.")
+            except pymysql.MySQLError:
+                # Any error: undo everything, so stock and reservations never get out of step.
+                connection.rollback()
+                flash("The slot could not be cancelled. Nothing was changed.")
+    finally:
+        connection.close()
+    return redirect(back)
