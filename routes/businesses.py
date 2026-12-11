@@ -327,3 +327,53 @@ def profile(business_id):
     if business is None:
         abort(404)  # not approved, owner not active, or no such business
     return render_template("businesses/profile.html", b=business)
+
+@bp.route("/owner/dashboard")
+@role_required("owner")
+def dashboard():
+    # Q-03 from sql/queries_ali.sql; @owner_id is replaced by %s (once in each CTE).
+    # With parameters, PyMySQL needs %% for a literal % (DATE_FORMAT '%%Y-%%m').
+    connection = get_connection()
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("""
+                WITH revenue AS (
+                    SELECT ps.business_id,
+                           DATE_FORMAT(r.picked_up_at, '%%Y-%%m') AS month,
+                           SUM(ri.quantity * ri.unit_price)     AS revenue,
+                           SUM(ri.quantity)                     AS items_rescued,
+                           COUNT(DISTINCT r.reservation_id)     AS pickups
+                      FROM reservations r
+                      JOIN reservation_items ri ON ri.reservation_id = r.reservation_id
+                      JOIN pickup_slots ps      ON ps.slot_id = r.slot_id
+                      JOIN businesses b         ON b.business_id = ps.business_id
+                     WHERE b.owner_id = %s
+                       AND r.status = 'picked_up'
+                     GROUP BY ps.business_id, DATE_FORMAT(r.picked_up_at, '%%Y-%%m')
+                ),
+                ratings AS (
+                    SELECT ps.business_id,
+                           DATE_FORMAT(r.picked_up_at, '%%Y-%%m') AS month,
+                           ROUND(AVG(rv.rating), 2)             AS avg_rating,
+                           COUNT(*)                             AS review_count
+                      FROM reviews rv
+                      JOIN reservations r  ON r.reservation_id = rv.reservation_id
+                      JOIN pickup_slots ps ON ps.slot_id = r.slot_id
+                      JOIN businesses b    ON b.business_id = ps.business_id
+                     WHERE b.owner_id = %s
+                       AND rv.status = 'visible'
+                     GROUP BY ps.business_id, DATE_FORMAT(r.picked_up_at, '%%Y-%%m')
+                )
+                SELECT b.business_id, b.name AS business_name, rev.month,
+                       rev.revenue, rev.items_rescued, rev.pickups,
+                       rat.avg_rating, COALESCE(rat.review_count, 0) AS review_count
+                  FROM revenue rev
+                  JOIN businesses b     ON b.business_id = rev.business_id
+                  LEFT JOIN ratings rat ON rat.business_id = rev.business_id
+                                       AND rat.month = rev.month
+                 ORDER BY b.name, b.business_id, rev.month DESC
+            """, (session["user_id"], session["user_id"]))
+            rows = cursor.fetchall()
+    finally:
+        connection.close()
+    return render_template("businesses/dashboard.html", rows=rows)

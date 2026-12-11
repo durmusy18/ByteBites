@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>My dashboard</h1>
+<p><a href="{{ url_for('businesses.owner_list') }}">Back to my businesses</a></p>
+
+{% if rows %}
+<table>
+    <tr>
+        <th>Business</th>
+        <th>Month</th>
+        <th>Revenue</th>
+        <th>Items rescued</th>
+        <th>Pickups</th>
+        <th>Average rating</th>
+    </tr>
+    {% for r in rows %}
+    <tr>
+        <td>{{ r.business_name }}</td>
+        <td>{{ r.month }}</td>
+        <td>{{ r.revenue }} TL</td>
+        <td>{{ r.items_rescued }}</td>
+        <td>{{ r.pickups }}</td>
+        {# No visible review in that month -> avg_rating is NULL #}
+        <td>{% if r.avg_rating is not none %}{{ r.avg_rating }} ({{ r.review_count }} reviews){% else %}–{% endif %}</td>
+    </tr>
+    {% endfor %}
+</table>
+{% else %}
+<p>No picked-up reservations yet, so there is nothing to show.</p>
+{% endif %}
+{% endblock %}
