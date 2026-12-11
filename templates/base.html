@@ -7,6 +7,30 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
 </head>
 <body>
+  <nav>
+    <a href="{{ url_for('index') }}">ByteBites</a>
+    <a href="/listings">Listings</a>
+    <a href="/listings/expiring">Expiring</a>
+    {% if session.get('role') == 'customer' %}
+      <a href="{{ url_for('reservations.my_reservations') }}">My reservations</a>
+    {% elif session.get('role') == 'owner' %}
+      <a href="{{ url_for('businesses.owner_list') }}">My businesses</a>
+      <a href="{{ url_for('items.list_items') }}">Items</a>
+      <a href="{{ url_for('owner_listings.list_listings') }}">My listings</a>
+      <a href="/owner/reservations">Reservations</a>
+    {% elif session.get('role') == 'admin' %}
+      <a href="{{ url_for('businesses.admin_pending') }}">Pending businesses</a>
+    {% endif %}
+    {% if session.get('user_id') %}
+      <span>{{ session.get('name') }} ({{ session.get('role') }})</span>
+      <a href="{{ url_for('auth.logout') }}">Logout</a>
+    {% else %}
+      <a href="{{ url_for('auth.login') }}">Login</a>
+    {% endif %}
+  </nav>
+  {% for message in get_flashed_messages() %}
+    <p class="flash">{{ message }}</p>
+  {% endfor %}
   {% block content %}{% endblock %}
 </body>
 </html>
