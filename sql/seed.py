@@ -757,6 +757,7 @@ def write_db(args, D):
                            database=args.database, charset="utf8mb4", autocommit=False)
     try:
         with conn.cursor() as cur:
+            cur.execute("SET @seeding = 1")
             if args.reset:
                 cur.execute("SET FOREIGN_KEY_CHECKS = 0")
                 for t in reversed(TABLE_ORDER):
