@@ -2,7 +2,11 @@
 
 {% block content %}
 <h1>Surplus food listings</h1>
+<p><a href="{{ url_for('listings.expiring') }}">Last-chance offers &raquo;</a></p>
 
+{# GET form: the choices go into the URL (?district=...), so a search can be reloaded
+   or shared and it never changes the database. Each input's name is the key that
+   request.args.get() reads in routes/listings.py. #}
 <form method="get" action="{{ url_for('listings.search') }}">
     <label>District
         <select name="district">
@@ -56,6 +60,8 @@
         </select>
     </label>
 
+    {# All boxes share name="allergen": two ticks give ?allergen=1&allergen=7,
+       read with request.args.getlist(). #}
     <fieldset>
         <legend>Without these allergens</legend>
         {% for a in allergens %}
@@ -80,6 +86,7 @@
         <th>Left</th>
         <th>Best before</th>
     </tr>
+    {# {{ }} escapes the value, so text from the database cannot run as HTML. #}
     {% for l in listings %}
     <tr>
         <td>{{ l.item }}</td>
@@ -100,6 +107,8 @@
 </table>
 
 <p>
+    {# to_dict(flat=False) keeps every value of a key (both allergens); a plain dict()
+       kept only the first one, so Next used to drop the second allergen. #}
     {% if page > 1 %}
     <a href="{{ url_for('listings.search', **dict(args.to_dict(flat=False), page=page - 1)) }}">&laquo; Previous</a>
     {% endif %}

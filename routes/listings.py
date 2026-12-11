@@ -1,39 +1,58 @@
-from flask import Blueprint,render_template,request
+"""Customer-facing listing pages (Arda).
+
+GET /listings           Q-01  search with filters, sorting and pagination (FR-12, NFR-05, NFR-06)
+GET /listings/expiring  Q-11  last-chance offers that expire within 2 hours (FR-11)
+
+Raw SQL only (no ORM). Every value that comes from the user is sent as a %s
+parameter; PyMySQL escapes it, so it can never change the SQL itself (NFR-09).
+"""
+from flask import Blueprint, render_template, request
+
 from db import get_connection
 
-bp = Blueprint("listings",__name__)
+bp = Blueprint("listings", __name__)
 
-PAGE_SIZE = 20
+PAGE_SIZE = 20  # rows per page (NFR-06)
+
+# Same values as the ENUM of businesses.business_type, so the list is fixed in code.
 BUSINESS_TYPES = ["restaurant", "cafe", "bakery", "market"]
-# whitelist: the user picks a key, never writes SQL
+
+# Whitelist for ORDER BY: the user only chooses a key, never writes SQL.
+# A column name cannot be a %s parameter, so a fixed dictionary is the safe way.
+# l.listing_id is the last column of every option: it is unique, so rows with an
+# equal discount and best_before always come in the same order and LIMIT/OFFSET
+# pages never repeat or skip a row (found by testing all pages).
 SORTS = {
     "discount": "discount_pct DESC, l.best_before, l.listing_id",
     "price": "l.discounted_price ASC, l.best_before, l.listing_id",
     "expiry": "l.best_before ASC, l.listing_id",
 }
 
+
 def to_number(text):
-    """'150' -> 150.0, '' or 'abc' -> None"""
+    """Server-side validation of a price box: '150' -> 150.0, '' or 'abc' -> None."""
     try:
         return float(text)
     except (TypeError, ValueError):
         return None
 
 
-@bp.route("/listings") #if someone someone get in to listings address call that function
+@bp.route("/listings")  # GET /listings runs this function
 def search():
-    #First read the filter from URL
+    # 1) Read the filters from the URL (?district=...&max_price=...).
+    #    type=int returns None for a missing or invalid value, so bad input is ignored.
     district = request.args.get("district", "")
     category_id = request.args.get("category_id", type=int)
     business_type = request.args.get("business_type", "")
     min_price = to_number(request.args.get("min_price"))
     max_price = to_number(request.args.get("max_price"))
     hours = request.args.get("hours", type=int)
-    excluded = request.args.getlist("allergen", type=int)
+    excluded = request.args.getlist("allergen", type=int)  # several checkboxes -> list
     sort = request.args.get("sort", "discount")
-    page = max(request.args.get("page", 1, type=int), 1)
+    page = max(request.args.get("page", 1, type=int), 1)  # page 0 or -5 -> page 1
 
-    #Build WHERE clause:an empty filter is simply not added
+    # 2) Build the WHERE clause: a filter the user leaves empty is simply not added.
+    #    conditions holds only SQL text that we wrote; the user's values go to params.
     conditions = []
     params = []
     if district:
@@ -52,7 +71,11 @@ def search():
         conditions.append("l.discounted_price <= %s")
         params.append(max_price)
     if excluded:
+        # One %s per chosen allergen: "%s, %s". Only placeholders are joined, never values.
         placeholders = ", ".join(["%s"] * len(excluded))
+        # allergens_known = TRUE: an item whose allergen list was never entered has no
+        # rows in food_item_allergens, so without this check it would look allergen-free.
+        # NOT EXISTS: drop the item if it has at least one of the excluded allergens.
         conditions.append(
             "f.allergens_known = TRUE AND NOT EXISTS ("
             " SELECT 1 FROM food_item_allergens fa"
@@ -61,14 +84,14 @@ def search():
         )
         params.extend(excluded)
     slot_window = ""
-    if hours in (3, 6, 24, 48):
+    if hours in (3, 6, 24, 48):  # only the choices offered in the form
         slot_window = "AND s.start_time <= NOW() + INTERVAL %s HOUR"
         params.append(hours)
     extra_where = "".join(f"\n  AND {c}" for c in conditions)
-    order_by = SORTS.get(sort, SORTS["discount"])
+    order_by = SORTS.get(sort, SORTS["discount"])  # unknown key -> default sort
 
-
-
+    # 3) Q-01. The f-string only inserts SQL text from this file (extra_where,
+    #    slot_window, order_by); all user values are still %s parameters.
     sql = f"""
         SELECT l.listing_id, f.name AS item, c.name AS category,
                b.name AS business, b.district,
@@ -80,12 +103,16 @@ def search():
         JOIN businesses b ON b.business_id = f.business_id
         JOIN categories c ON c.category_id = f.category_id
         JOIN users o ON o.user_id = b.owner_id
+        -- customer-facing visibility
         WHERE b.approval_status = 'approved'
           AND o.status = 'active'
           AND f.is_active = TRUE
           AND l.status = 'active'
+          -- derived states (FR-11): not sold out, not expired; they are not stored
           AND l.quantity_available > 0
           AND l.best_before > NOW(){extra_where}
+          -- bookable: the business has an open future slot with free capacity
+          -- that ends before the food expires (remaining comes from the view)
           AND EXISTS (SELECT 1 FROM v_slot_capacity s
                       WHERE s.business_id = b.business_id
                         AND s.status = 'open'
@@ -96,14 +123,15 @@ def search():
         ORDER BY {order_by}
         LIMIT %s OFFSET %s
     """
-    params += [PAGE_SIZE, (page - 1) * PAGE_SIZE]
+    params += [PAGE_SIZE, (page - 1) * PAGE_SIZE]  # page 2 -> skip the first 20 rows
 
     connection = get_connection()
     try:
         with connection.cursor() as cursor:
             cursor.execute(sql, params)
-            listings = cursor.fetchall()
-                        # options for the filter form
+            listings = cursor.fetchall()  # list of dicts, one per row
+            # Options for the filter form come from the database, so a category the
+            # admin adds or renames appears here without changing the code.
             cursor.execute("SELECT DISTINCT district FROM businesses"
                            " WHERE approval_status = 'approved' ORDER BY district")
             districts = [row["district"] for row in cursor.fetchall()]
@@ -112,11 +140,50 @@ def search():
             cursor.execute("SELECT allergen_id, name FROM allergens ORDER BY name")
             allergens = cursor.fetchall()
     finally:
-        connection.close()
+        connection.close()  # always closed, even after an error
 
+    # args and excluded are sent back so the form keeps the user's choices.
     return render_template(
         "listings/search.html",
         listings=listings, districts=districts, categories=categories,
         allergens=allergens, business_types=BUSINESS_TYPES,
         args=request.args, excluded=excluded, page=page, page_size=PAGE_SIZE,
-    )#args=request.args, kullanıcının seçtiği değerleri şablona geri gönderiyor. Böylece "Search" butonuna basınca form sıfırlanmıyor, seçimler yerinde kalıyor.
+    )
+
+
+@bp.route("/listings/expiring")  # Q-11: last-chance offers (FR-11)
+def expiring():
+    # Same visibility and bookable-slot rules as Q-01, so an offer shown here can
+    # really be reserved. No user input, so the query has no parameters.
+    sql = """
+        SELECT l.listing_id, f.name AS item, b.name AS business, b.district,
+               l.discounted_price, l.quantity_available, l.best_before,
+               TIMESTAMPDIFF(MINUTE, NOW(), l.best_before) AS minutes_left
+        FROM listings l
+        JOIN food_items f ON f.item_id = l.item_id
+        JOIN businesses b ON b.business_id = f.business_id
+        JOIN users o ON o.user_id = b.owner_id
+        WHERE b.approval_status = 'approved'
+          AND o.status = 'active'
+          AND f.is_active = TRUE
+          AND l.status = 'active'
+          AND l.quantity_available > 0
+          AND l.best_before > NOW()
+          AND l.best_before <= NOW() + INTERVAL 2 HOUR  -- expires within the next 2 hours
+          AND EXISTS (SELECT 1 FROM v_slot_capacity s
+                      WHERE s.business_id = b.business_id
+                        AND s.status = 'open'
+                        AND s.start_time > NOW()
+                        AND s.end_time <= l.best_before
+                        AND s.remaining > 0)
+        ORDER BY l.best_before, l.listing_id  -- soonest first; listing_id fixes the order
+        LIMIT 20
+    """
+    connection = get_connection()
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute(sql)
+            listings = cursor.fetchall()
+    finally:
+        connection.close()
+    return render_template("listings/expiring.html", listings=listings)
