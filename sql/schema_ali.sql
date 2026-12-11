@@ -18,9 +18,9 @@ CREATE TABLE businesses (
   rejection_reason VARCHAR(255)   NULL,
   created_at       DATETIME       NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at       DATETIME       NULL DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP,
-  FOREIGN KEY (owner_id)    REFERENCES users (user_id) ON DELETE RESTRICT ON UPDATE CASCADE,
-  FOREIGN KEY (reviewed_by) REFERENCES users (user_id) ON DELETE SET NULL ON UPDATE CASCADE,
-  UNIQUE (owner_id),
+  FOREIGN KEY (owner_id)    REFERENCES users (user_id) ON DELETE RESTRICT,
+  FOREIGN KEY (reviewed_by) REFERENCES users (user_id) ON DELETE RESTRICT,
+  INDEX (owner_id),
   INDEX (district, approval_status),
   CHECK (CHAR_LENGTH(REPLACE(name, ' ', '')) >= 2),
   CHECK (CHAR_LENGTH(phone) BETWEEN 10 AND 20),
@@ -28,7 +28,8 @@ CREATE TABLE businesses (
   CHECK (closing_time > opening_time),
   CHECK ((approval_status = 'pending'  AND reviewed_at IS NULL)
       OR (approval_status <> 'pending' AND reviewed_at IS NOT NULL)),
-  CHECK (rejection_reason IS NULL OR approval_status = 'rejected')
+  CHECK (rejection_reason IS NULL OR approval_status = 'rejected'),
+  CHECK ((approval_status = 'pending') = (reviewed_by IS NULL))
 ) ENGINE=InnoDB;
 
 CREATE TABLE pickup_slots (
@@ -39,8 +40,10 @@ CREATE TABLE pickup_slots (
   capacity     SMALLINT UNSIGNED  NOT NULL,
   status       ENUM('open','cancelled') NOT NULL DEFAULT 'open',
   created_at   DATETIME           NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  FOREIGN KEY (business_id) REFERENCES businesses (business_id) ON DELETE CASCADE ON UPDATE CASCADE,
+  FOREIGN KEY (business_id) REFERENCES businesses (business_id) ON DELETE CASCADE,
   CHECK (end_time > start_time),
   CHECK (DATE(end_time) = DATE(start_time)),
-  CHECK (capacity BETWEEN 1 AND 200)
+  CHECK (capacity BETWEEN 1 AND 200),
+  UNIQUE (business_id, start_time),
+  INDEX (status, start_time)
 ) ENGINE=InnoDB;
