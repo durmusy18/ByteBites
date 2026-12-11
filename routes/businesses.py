@@ -120,3 +120,83 @@ def new_business():
         for message in errors:
             flash(message)
     return render_template("businesses/form.html", business=None, form=request.form, business_types=BUSINESS_TYPES, districts=ISTANBUL_DISTRICTS)
+
+@bp.route("/owner/businesses/<int:business_id>/edit", methods=["GET", "POST"])
+@role_required("owner")
+def edit_business(business_id):
+    connection = get_connection()
+    try:
+        with connection.cursor() as cursor:
+            business = own_business_or_404(cursor, business_id)
+
+            if request.method == "GET":
+                # Fill the form with the stored values.
+                form = dict(business)
+                # MySQL TIME comes as a timedelta ("9:30:00"); the time box needs "09:30".
+                form["opening_time"] = str(business["opening_time"]).zfill(8)[:5]
+                form["closing_time"] = str(business["closing_time"]).zfill(8)[:5]
+                form["email"] = business["email"] or ""
+                form["description"] = business["description"] or ""
+                return render_template("businesses/form.html", business=business, form=form,
+                                       business_types=BUSINESS_TYPES,
+                                       districts=ISTANBUL_DISTRICTS)
+
+            data, errors = read_business_form()
+            if not errors:
+                try:
+                    cursor.execute("""
+                        UPDATE businesses
+                        SET name = %s, business_type = %s, description = %s, address = %s,
+                            district = %s, phone = %s, email = %s,
+                            opening_time = %s, closing_time = %s
+                        WHERE business_id = %s
+                    """, (data["name"], data["business_type"], data["description"],
+                          data["address"], data["district"], data["phone"], data["email"],
+                          data["opening_time"], data["closing_time"], business_id))
+                    # A rejected business goes back to 'pending' after an edit, so the
+                    # owner can fix it and apply again. An approved one stays approved.
+                    if business["approval_status"] == "rejected":
+                        cursor.execute("""
+                            UPDATE businesses
+                            SET approval_status = 'pending', reviewed_by = NULL,
+                                reviewed_at = NULL, rejection_reason = NULL
+                            WHERE business_id = %s
+                        """, (business_id,))
+                    connection.commit()
+                    flash(f"'{data['name']}' was updated.")
+                    return redirect(url_for("businesses.owner_list"))
+                except pymysql.MySQLError as e:
+                    connection.rollback()
+                    errors.append(f"The business could not be saved (database error {e.args[0]}).")
+            for message in errors:
+                flash(message)
+    finally:
+        connection.close()
+    return render_template("businesses/form.html", business=business, form=request.form, business_types=BUSINESS_TYPES, districts=ISTANBUL_DISTRICTS)
+
+
+@bp.route("/owner/businesses/<int:business_id>/delete", methods=["POST"])
+@role_required("owner")
+def delete_business(business_id):
+    connection = get_connection()
+    try:
+        with connection.cursor() as cursor:
+            business = own_business_or_404(cursor, business_id)
+            # Reservations are linked to the business through its pickup slots.
+            cursor.execute("""
+                SELECT EXISTS (
+                    SELECT 1 FROM reservations r
+                    JOIN pickup_slots s ON s.slot_id = r.slot_id
+                    WHERE s.business_id = %s
+                ) AS has_reservations
+            """, (business_id,))
+            if cursor.fetchone()["has_reservations"]:
+                flash(f"'{business['name']}' has reservations, so it cannot be deleted.")
+            else:
+                # Its slots, food items and listings are deleted too (ON DELETE CASCADE).
+                cursor.execute("DELETE FROM businesses WHERE business_id = %s", (business_id,))
+                connection.commit()
+                flash(f"'{business['name']}' was deleted.")
+    finally:
+        connection.close()
+    return redirect(url_for("businesses.owner_list"))
