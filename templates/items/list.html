@@ -8,25 +8,41 @@
 <table>
     <tr>
         <th>Name</th>
+        <th>Business</th>
         <th>Category</th>
         <th>Original price</th>
         <th>Allergens</th>
         <th>Active listings</th>
         <th>Status</th>
+        <th></th>
     </tr>
     {% for i in items %}
     <tr>
         <td>{{ i.name }}</td>
+        <td>{{ i.business }}</td>
         <td>{{ i.category }}</td>
         <td>{{ i.original_price }} TL</td>
         {# list not complete (maybe with the allergens known so far) / complete: none / complete list #}
         <td>{% if not i.allergens_known %}<em>incomplete</em>{% if i.allergens %} ({{ i.allergens }}){% endif %}{% else %}{{ i.allergens or 'none' }}{% endif %}</td>
         <td>{{ i.active_listings }}</td>
         <td>{{ 'active' if i.is_active else 'inactive' }}</td>
+        <td>
+            {# url_for builds /owner/items/<id>/edit; the route checks that the item is ours #}
+            <a href="{{ url_for('items.edit_item', item_id=i.item_id) }}">Edit</a>
+            {# an inactive (soft-deleted) item has no Delete button #}
+            {% if i.is_active %}
+            {# Delete changes data, so it is a POST form, never a GET link. #}
+            <form method="post" action="{{ url_for('items.delete_item', item_id=i.item_id) }}" style="display:inline"
+                onsubmit="return confirm('Delete this item?');">
+                {# confirm() only prevents accidental clicks; the real checks are on the server #}
+                <button type="submit">Delete</button>
+            </form>
+            {% endif %}
+        </td>
     </tr>
     {% else %}
     <tr>
-        <td colspan="6">No items yet.</td>
+        <td colspan="8">No items yet.</td>
     </tr>
     {% endfor %}
 </table>

@@ -1,11 +1,22 @@
 {% extends "base.html" %}
 
 {% block content %}
-<h1>Add a food item</h1>
+<h1>{% if item %}Edit '{{ item.name }}'{% else %}Add a food item{% endif %}</h1>
 {% for m in get_flashed_messages() %}<p><strong>{{ m }}</strong></p>{% endfor %}
 
 {# POST: this form changes the database. Values are kept after an error. #}
 <form method="post">
+    {# Only for a new item of an owner with several businesses (owner -> business is 1:N) #}
+    {% if not item and businesses|length > 1 %}
+    <label>Business
+        <select name="business_id" required>
+            <option value="">Choose…</option>
+            {% for b in businesses %}
+            <option value="{{ b.business_id }}" {% if form.get('business_id')==b.business_id|string %}selected{% endif %}>{{ b.name }}</option>
+            {% endfor %}
+        </select>
+    </label>
+    {% endif %}
     <label>Name <input type="text" name="name" maxlength="120" required value="{{ form.get('name', '') }}"></label>
     <label>Category
         <select name="category_id" required>
