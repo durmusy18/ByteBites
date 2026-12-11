@@ -19,8 +19,8 @@
         <td>{{ i.name }}</td>
         <td>{{ i.category }}</td>
         <td>{{ i.original_price }} TL</td>
-        {# three cases: unknown / known and none / known with a list #}
-        <td>{% if not i.allergens_known %}<em>unknown</em>{% else %}{{ i.allergens or 'none' }}{% endif %}</td>
+        {# list not complete (maybe with the allergens known so far) / complete: none / complete list #}
+        <td>{% if not i.allergens_known %}<em>incomplete</em>{% if i.allergens %} ({{ i.allergens }}){% endif %}{% else %}{{ i.allergens or 'none' }}{% endif %}</td>
         <td>{{ i.active_listings }}</td>
         <td>{{ 'active' if i.is_active else 'inactive' }}</td>
     </tr>

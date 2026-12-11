@@ -69,8 +69,11 @@ def new_item():
                 price = request.form.get("original_price", type=float)
                 chosen = request.form.getlist("allergen", type=int)
                 valid_ids = {a["allergen_id"] for a in allergens}
-                # Ticking an allergen means the list is known
-                allergens_known = bool(chosen) or "allergens_known" in request.form
+                # The owner must answer explicitly whether the list is complete.
+                # Only "yes" sets allergens_known = TRUE, so the allergen filter
+                # (NOT EXISTS) never trusts a partial or missing list (fail-safe).
+                known_answer = request.form.get("allergens_known")  # "yes" or "no"
+                allergens_known = known_answer == "yes"
 
                 errors = []
                 if not name or len(name) > 120:
@@ -84,7 +87,9 @@ def new_item():
                     errors.append("Original price must be between 0.01 and 999999.99.")
                 if len(chosen) != len(request.form.getlist("allergen")) or not set(chosen) <= valid_ids:
                     errors.append("Unknown allergen.")
-                
+                if known_answer not in ("yes", "no"):  # same rule as 'required' in the form
+                    errors.append("Say whether the allergen list is complete.")
+
                 if not errors:
                     try:
                         # One transaction: the item and its allergen rows are saved

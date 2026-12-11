@@ -26,8 +26,15 @@
         <label><input type="checkbox" name="allergen" value="{{ a.allergen_id }}" {% if a.allergen_id|string in
                 form.getlist('allergen') %}checked{% endif %}> {{ a.name }}</label>
         {% endfor %}
-        <label><input type="checkbox" name="allergens_known" {% if form.get('allergens_known') %}checked{% endif %}> The
-            allergen list is complete (tick it also when the item has no allergens)</label>
+        {# Radio buttons with no default: the owner must choose, so an item never
+           becomes "unknown" by accident. 'required' is checked again on the server. #}
+        <p>Allergen information:</p>
+        <label><input type="radio" name="allergens_known" value="yes" required
+            {% if form.get('allergens_known') == 'yes' %}checked{% endif %}>
+            Complete: the ticked allergens are all it contains (or it has none)</label>
+        <label><input type="radio" name="allergens_known" value="no"
+            {% if form.get('allergens_known') == 'no' %}checked{% endif %}>
+            Not complete / not known yet</label>
     </fieldset>
 
     <button type="submit">Save</button>
