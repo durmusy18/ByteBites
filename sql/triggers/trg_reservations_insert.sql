@@ -1,7 +1,7 @@
 USE bytebites;
 
--- FR-13: validate the customer's role and the pickup slot.
--- Run after seed.py has finished loading historical data.
+DROP TRIGGER IF EXISTS trg_reservations_insert;
+
 DELIMITER //
 
 CREATE TRIGGER trg_reservations_insert
@@ -18,7 +18,10 @@ BEGIN
         FROM pickup_slots
         WHERE slot_id = NEW.slot_id
           AND status = 'open'
-          AND start_time > NOW()
+          AND start_time > CASE
+              WHEN COALESCE(@seeding, 0) = 1 THEN NEW.created_at
+              ELSE NOW()
+          END
     ) THEN
         SIGNAL SQLSTATE '45000'
             SET MESSAGE_TEXT = 'the pickup slot is cancelled or has already started';
