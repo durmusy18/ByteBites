@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>My reservations</h1>
+<p><a href="{{ url_for('reservations.new_reservation') }}">Make a reservation</a></p>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+        <p class="{{ category }}" role="status">{{ message }}</p>
+    {% endfor %}
+{% endwith %}
+
+{% if reservations %}
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Pickup code</th>
+                <th>Pickup address</th>
+                <th>Pickup time</th>
+                <th>Status</th>
+                <th>Total (TL)</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for reservation in reservations %}
+                <tr>
+                    <td>{{ reservation.reservation_id }}</td>
+                    <td>{{ reservation.pickup_code }}</td>
+                    <td>{{ reservation.pickup_address }}</td>
+                    <td>{{ reservation.start_time }} – {{ reservation.end_time }}</td>
+                    <td>{{ reservation.status }}</td>
+                    <td>{{ reservation.total_amount if reservation.total_amount is not none else '—' }}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+{% else %}
+    <p>You have no reservations yet.</p>
+{% endif %}
+{% endblock %}
