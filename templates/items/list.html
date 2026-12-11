@@ -3,7 +3,8 @@
 {% block content %}
 <h1>My food items</h1>
 {% for m in get_flashed_messages() %}<p><strong>{{ m }}</strong></p>{% endfor %}
-<p><a href="{{ url_for('items.new_item') }}">+ Add a new item</a></p>
+<p><a href="{{ url_for('items.new_item') }}">+ Add a new item</a> ·
+    <a href="{{ url_for('owner_listings.list_listings') }}">My listings</a></p>
 
 <table>
     <tr>
@@ -31,6 +32,8 @@
             <a href="{{ url_for('items.edit_item', item_id=i.item_id) }}">Edit</a>
             {# an inactive (soft-deleted) item has no Delete button #}
             {% if i.is_active %}
+            {# ?item_id=… pre-selects this item in the publish form #}
+            <a href="{{ url_for('owner_listings.new_listing', item_id=i.item_id) }}">Publish</a>
             {# Delete changes data, so it is a POST form, never a GET link. #}
             <form method="post" action="{{ url_for('items.delete_item', item_id=i.item_id) }}" style="display:inline"
                 onsubmit="return confirm('Delete this item?');">
