@@ -1,5 +1,5 @@
 USE bytebites;
---Q09
+-- Q09
 SELECT u.user_id,
        u.full_name,
        u.email,
@@ -13,7 +13,7 @@ WHERE u.role = 'customer'
 GROUP BY u.user_id, u.full_name, u.email
 HAVING no_show_rate > 0.3
 ORDER BY no_show_rate DESC, no_show_count DESC;
---Q10
+-- Q10
 SELECT c.category_id,
        c.name AS category_name,
        COUNT(DISTINCT fi.item_id) AS item_count,
@@ -26,7 +26,7 @@ LEFT JOIN reservation_items ri ON ri.listing_id = l.listing_id
 LEFT JOIN reservations r ON r.reservation_id = ri.reservation_id
 GROUP BY c.category_id, c.name
 ORDER BY rescued_quantity DESC, c.name;
---Q12
+-- Q12
 SELECT u.user_id,
        u.full_name,
        u.email,
