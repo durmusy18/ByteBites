@@ -270,3 +270,60 @@ def reject_business(business_id):
     finally:
         connection.close()
     return redirect(url_for("businesses.admin_pending"))
+
+@bp.route("/businesses/<int:business_id>")
+def profile(business_id):
+    # Q-02 from sql/queries_ali.sql; only @business_id is replaced by %s.
+    connection = get_connection()
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("""
+                SELECT b.business_id,
+                       b.name,
+                       b.business_type,
+                       b.description,
+                       b.address,
+                       b.district,
+                       b.phone,
+                       b.email,
+                       b.opening_time,
+                       b.closing_time,
+                       (SELECT COUNT(*)                              -- listings a customer can reserve now
+                        FROM listings l
+                        JOIN food_items f ON f.item_id = l.item_id
+                        WHERE f.business_id = b.business_id
+                          AND f.is_active = TRUE
+                          AND l.status = 'active'
+                          AND l.quantity_available > 0
+                          AND l.best_before > NOW()
+                          AND EXISTS (SELECT 1                       -- a bookable pickup slot exists
+                                      FROM v_slot_capacity sc
+                                      WHERE sc.business_id = b.business_id
+                                        AND sc.status = 'open'
+                                        AND sc.start_time > NOW()
+                                        AND sc.end_time <= l.best_before
+                                        AND sc.remaining > 0))  AS active_listings,
+                       (SELECT ROUND(AVG(v.rating), 2)               -- NULL when there are no reviews
+                        FROM reviews v
+                        JOIN reservations r ON r.reservation_id = v.reservation_id
+                        JOIN pickup_slots s ON s.slot_id = r.slot_id
+                        WHERE s.business_id = b.business_id
+                          AND v.status = 'visible')             AS avg_rating,
+                       (SELECT COUNT(*)
+                        FROM reviews v
+                        JOIN reservations r ON r.reservation_id = v.reservation_id
+                        JOIN pickup_slots s ON s.slot_id = r.slot_id
+                        WHERE s.business_id = b.business_id
+                          AND v.status = 'visible')             AS review_count
+                FROM businesses b
+                JOIN users o ON o.user_id = b.owner_id
+                WHERE b.business_id = %s
+                  AND b.approval_status = 'approved'            -- customer-facing visibility
+                  AND o.status = 'active'                       -- owner not suspended or deleted
+            """, (business_id,))
+            business = cursor.fetchone()
+    finally:
+        connection.close()
+    if business is None:
+        abort(404)  # not approved, owner not active, or no such business
+    return render_template("businesses/profile.html", b=business)
