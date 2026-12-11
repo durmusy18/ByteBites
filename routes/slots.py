@@ -43,7 +43,7 @@ def read_slot_form(business):
         data["end_time"] = datetime.strptime(day + " " + form.get("end", ""), "%Y-%m-%d %H:%M")
     except ValueError:
         errors.append("Enter a valid date, start time and end time.")
-    else:
+    if not errors:
         # One date field for both times, so the slot is always on one day.
         if data["end_time"] <= data["start_time"]:
             errors.append("End time must be later than start time.")
@@ -68,16 +68,50 @@ def list_slots(business_id):
         with connection.cursor() as cursor:
             business = own_business_or_404(cursor, business_id)
             # v_slot_capacity: remaining = capacity - non-cancelled reservations.
-            # Order: upcoming slots first, then past ones; nearest to now first in both.
+            # Newest first: upcoming slots come before past ones.
             cursor.execute("""
                 SELECT slot_id, start_time, end_time, capacity, status,
                        capacity - remaining AS used, remaining,
                        start_time > NOW() AS upcoming
                 FROM v_slot_capacity
                 WHERE business_id = %s
-                ORDER BY upcoming DESC, ABS(TIMESTAMPDIFF(SECOND, NOW(), start_time))
+                ORDER BY start_time DESC
             """, (business_id,))
             slots = cursor.fetchall()
     finally:
         connection.close()
     return render_template("slots/list.html", business=business, slots=slots)
+
+
+@bp.route("/owner/businesses/<int:business_id>/slots/new", methods=["GET", "POST"])
+@role_required("owner")
+def new_slot(business_id):
+    connection = get_connection()
+    try:
+        with connection.cursor() as cursor:
+            business = own_business_or_404(cursor, business_id)
+            if request.method == "POST":
+                data, errors = read_slot_form(business)
+                if not errors:
+                    try:
+                        cursor.execute("""
+                            INSERT INTO pickup_slots (business_id, start_time, end_time, capacity)
+                            VALUES (%s, %s, %s, %s)
+                        """, (business_id, data["start_time"], data["end_time"], data["capacity"]))
+                        connection.commit()
+                        flash("The slot was added.")
+                        return redirect(url_for("slots.list_slots", business_id=business_id))
+                    except pymysql.MySQLError as e:
+                        connection.rollback()
+                        if e.args[0] == 1062:    # UNIQUE (business_id, start_time)
+                            errors.append("This business already has a slot starting at this time.")
+                        elif e.args[0] == 3819:  # CHECK constraint (times or capacity)
+                            errors.append("The slot breaks a rule for times or capacity.")
+                        else:
+                            errors.append(f"The slot could not be saved (database error {e.args[0]}).")
+                for message in errors:
+                    flash(message)
+    finally:
+        connection.close()
+    return render_template("slots/form.html", business=business, slot=None,
+                           form=request.form, locked=False)
